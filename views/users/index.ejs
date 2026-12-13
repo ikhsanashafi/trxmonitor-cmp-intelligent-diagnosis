@@ -1,0 +1,54 @@
+<!-- d:\Kerja\trx-monitor\views\users\index.ejs -->
+<% layout('layout') -%>
+
+<div class="modern-card p-3 p-md-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold m-0"><i class="bi bi-person-badge me-2"></i> Manajemen User</h4>
+            <p class="text-muted small m-0 mt-1">Kelola pengguna yang dapat mengakses aplikasi.</p>
+        </div>
+        <a href="/users/form" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i> Tambah User</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table modern-table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Username</th>
+                    <th>Nama Lengkap</th>
+                    <th>Role</th>
+                    <th>Dibuat</th>
+                    <th class="text-center" width="150">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% users.forEach(user => { %>
+                <tr>
+                    <td class="fw-semibold"><%= user.username %></td>
+                    <td><%= user.full_name %></td>
+                    <td>
+                        <% if (user.role === 'admin') { %>
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Administrator</span>
+                        <% } else { %>
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">User Biasa</span>
+                        <% } %>
+                    </td>
+                    <td><%= new Date(user.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) %></td>
+                    <td class="text-center">
+                        <a href="/users/form?id=<%= user.id %>" class="btn btn-sm btn-outline-warning me-1" title="Edit"><i class="bi bi-pencil-square"></i></a>
+                        
+                        <form action="/users/delete" method="POST" style="display:inline;" onsubmit="return confirm('Yakin hapus user <%= user.username %>?');">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="hidden" name="id" value="<%= user.id %>">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                <% }) %>
+                <% if (users.length === 0) { %>
+                    <tr><td colspan="5" class="text-center py-4 text-muted">Belum ada user.</td></tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,286 @@
+<% layout('layout') %>
+
+    <div
+        class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">Rekonsiliasi Transaksi</h1>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12 mb-3">
+            <div class="alert alert-info alert-dismissible fade show modern-card border-0" role="alert">
+                <h5 class="alert-heading"><i class="bi bi-info-circle-fill me-2"></i>Panduan Penggunaan</h5>
+                <p class="mb-1">Halaman ini digunakan untuk membandingkan status transaksi antara data Otomax dengan
+                    data laporan dari Supplier (Excel/CSV).</p>
+                <hr>
+                <p class="mb-0 small"><strong>Format File:</strong></p>
+                <ul class="small mb-2">
+                    <li>File harus berformat <code>.xlsx</code> (Excel) atau <code>.csv</code>.</li>
+                    <li>Sistem otomatis mendeteksi kolom berdasarkan nama (case-insensitive):
+                        <ul>
+                            <li><strong>Nomor Tujuan</strong>: <code>tujuan</code>, <code>nomor</code>,
+                                <code>no tujuan</code>,
+                                <code>no_hp</code>, <code>dest</code>, <code>id_pel</code>
+                            </li>
+                            <li><strong>Status</strong>: <code>status</code>, <code>keterangan</code>, <code>ket</code>
+                                (Sukses/Berhasil dianggap SUKSES, selain itu GAGAL)</li>
+                            <li><strong>SN</strong> (opsional): <code>sn</code>, <code>vsn</code>, <code>serial</code>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+                <div class="mt-2 pt-2 border-top">
+                    <a href="/reconcile/download-sample" class="btn btn-sm btn-outline-primary fw-semibold"><i class="bi bi-download me-1"></i> Download Contoh File Rekonsiliasi (Sample CSV)</a>
+                    <span class="text-muted small ms-2">Gunakan file sample ini untuk langsung menguji sistem rekonsiliasi.</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div class="card">
+                <div class="card-header">Upload File Supplier (Excel/CSV)</div>
+                <div class="card-body">
+                    <form id="uploadForm" enctype="multipart/form-data">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label">Supplier</label>
+                                <select class="form-select" name="supplier_id" id="supplier_id" required>
+                                    <% suppliers.forEach(s=> { %>
+                                        <option value="<%= s.id %>">
+                                            <%= s.name %>
+                                        </option>
+                                        <% }) %>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Tanggal Transaksi</label>
+                                <input type="date" class="form-control" name="date" id="date"
+                                    value="<%= new Date().toISOString().split('T')[0] %>" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">File Laporan Supplier</label>
+                                <input type="file" class="form-control" name="file" id="file" accept=".csv, .xlsx, .xls"
+                                    required>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-12">
+                                <button type="submit" class="btn btn-primary" id="btnProcess">
+                                    <span class="spinner-border spinner-border-sm d-none" id="loadingSpinner"
+                                        role="status" aria-hidden="true"></span>
+                                    Bandingkan Data
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row d-none" id="resultSection">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Hasil Perbandingan <br><span id="detectedInfo"></span></span>
+                    <div>
+                        <button class="btn btn-sm btn-success me-2" id="btnExport"><i
+                                class="bi bi-file-earmark-excel"></i> Export Excel</button>
+                        <span class="badge bg-success me-1" id="badgeMatch">Matches: 0</span>
+                        <span class="badge bg-danger me-1" id="badgeMismatch">Selisih: 0</span>
+                        <span class="badge bg-warning text-dark me-1" id="badgeMissingOtomax">Missing Otomax: 0</span>
+                        <span class="badge bg-secondary me-1" id="badgeMissingSupplier">Missing Supplier: 0</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input filter-radio" type="radio" name="filterMode" id="filterAll"
+                                value="all" checked>
+                            <label class="form-check-label" for="filterAll">Semua Data</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input filter-radio" type="radio" name="filterMode"
+                                id="filterMismatch" value="mismatch">
+                            <label class="form-check-label" for="filterMismatch">Hanya Selisih</label>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-sm table-striped table-bordered" id="resultTable">
+                            <thead>
+                                <tr>
+                                    <th>Tujuan</th>
+                                    <th>Status Otomax</th>
+                                    <th>Status Supplier</th>
+                                    <th>Keterangan</th>
+                                    <th>SN Otomax</th>
+                                    <th>SN Supplier</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data injected via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script for SheetJS -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script nonce="<%= cspNonce %>">
+        document.getElementById('uploadForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const btn = document.getElementById('btnProcess');
+            const spinner = document.getElementById('loadingSpinner');
+            const resultSection = document.getElementById('resultSection');
+            const tbody = document.querySelector('#resultTable tbody');
+
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+            resultSection.classList.add('d-none');
+            tbody.innerHTML = '';
+            document.getElementById('detectedInfo').innerHTML = ''; // Clear info
+
+            const formData = new FormData(this);
+
+            try {
+                const csrfToken = document.querySelector('input[name="_csrf"]').value;
+                const response = await fetch('/reconcile/compare', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-Token': csrfToken
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error(await response.text());
+
+                const data = await response.json();
+                renderResults(data);
+
+            } catch (err) {
+                alert('Error: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('d-none');
+            }
+        });
+
+        let currentData = [];
+
+        function renderResults(data) {
+            document.getElementById('resultSection').classList.remove('d-none');
+
+            // Update Badges
+            document.getElementById('badgeMatch').innerText = `Matches: ${data.summary.matches}`;
+            document.getElementById('badgeMismatch').innerText = `Selisih: ${data.summary.mismatches}`;
+            document.getElementById('badgeMissingOtomax').innerText = `Missing Otomax: ${data.summary.missing_otomax}`;
+            document.getElementById('badgeMissingSupplier').innerText = `Missing Supplier: ${data.summary.missing_supplier}`;
+
+            // Update Detected Columns Info
+            if (data.detected_columns) {
+                document.getElementById('detectedInfo').innerHTML = `
+                    <div class="alert alert-success py-2 mb-0 mt-3 small">
+                        <strong><i class="bi bi-check-circle me-1"></i>Berhasil Membaca Kolom:</strong><br>
+                        Tujuan/Nomor: <code>${data.detected_columns.tujuan}</code> | 
+                        Status: <code>${data.detected_columns.status}</code>
+                        ${data.detected_columns.sn ? '| SN: <code>' + data.detected_columns.sn + '</code>' : ''}
+                    </div>
+                `;
+            }
+
+            currentData = data.all_results;
+            applyFilter();
+        }
+
+        // EXPORT FUNCTION
+        document.getElementById('btnExport').addEventListener('click', function () {
+            if (currentData.length === 0) {
+                alert("Tidak ada data untuk diexport.");
+                return;
+            }
+
+            // Flatten data for export
+            const exportData = currentData.map(item => ({
+                Tujuan: item.tujuan,
+                Status_Otomax: item.otomax ? item.otomax.simpleStatus : '-',
+                Status_Supplier: item.supplier ? item.supplier.status : '-',
+                Status_Asli_Supplier: item.supplier ? item.supplier.rawStatus : '-',
+                Keterangan: getKeterangan(item.type),
+                SN_Otomax: item.otomax ? (item.otomax.sn || '') : '',
+                SN_Supplier: item.supplier ? (item.supplier.sn || '') : ''
+            }));
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(exportData);
+
+            // Auto width (simple)
+            const wscols = [
+                { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 20 }, { wch: 30 }, { wch: 20 }, { wch: 20 }
+            ];
+            ws['!cols'] = wscols;
+
+            XLSX.utils.book_append_sheet(wb, ws, "Reconcile Result");
+            XLSX.writeFile(wb, "Reconcile_Result.xlsx");
+        });
+
+        function getKeterangan(type) {
+            if (type === 'MATCH_SUCCESS') return 'OK (Sukses)';
+            if (type === 'MATCH_FAILED') return 'OK (Gagal)';
+            if (type === 'MISMATCH_SUPPLIER_SUCCESS_OTOMAX_FAILED') return 'SELISIH (Supplier Sukses, Kita Gagal)';
+            if (type === 'MISMATCH_SUPPLIER_FAILED_OTOMAX_SUCCESS') return 'SELISIH (Supplier Gagal, Kita Sukses)';
+            if (type === 'MISSING_OTOMAX') return 'Tidak Ada di Otomax';
+            if (type === 'MISSING_SUPPLIER') return 'Tidak Ada di Supplier';
+            return type;
+        }
+
+        document.querySelectorAll('.filter-radio').forEach(el => {
+            el.addEventListener('change', applyFilter);
+        });
+
+        function applyFilter() {
+            const mode = document.querySelector('input[name="filterMode"]:checked').value;
+            const tbody = document.querySelector('#resultTable tbody');
+            tbody.innerHTML = '';
+
+            const filtered = currentData.filter(item => {
+                if (mode === 'all') return true;
+                if (mode === 'mismatch') return !item.type.startsWith('MATCH');
+                return true;
+            });
+
+            filtered.forEach(item => {
+                const tr = document.createElement('tr');
+
+                let statusOtomax = item.otomax ? item.otomax.simpleStatus : '-';
+                let statusSupplier = item.supplier ? item.supplier.status : '-';
+                let snOtomax = item.otomax ? (item.otomax.sn || '') : '';
+                let snSupplier = item.supplier ? (item.supplier.sn || '') : '';
+
+                let rowClass = '';
+                let ket = getKeterangan(item.type);
+
+                if (item.type === 'MATCH_SUCCESS') rowClass = 'table-success';
+                else if (item.type === 'MATCH_FAILED') rowClass = 'table-secondary';
+                else if (item.type === 'MISMATCH_SUPPLIER_SUCCESS_OTOMAX_FAILED') rowClass = 'table-danger';
+                else if (item.type === 'MISMATCH_SUPPLIER_FAILED_OTOMAX_SUCCESS') rowClass = 'table-warning';
+                else if (item.type === 'MISSING_OTOMAX') rowClass = 'table-info';
+                else if (item.type === 'MISSING_SUPPLIER') rowClass = 'table-light';
+
+                tr.className = rowClass;
+                tr.innerHTML = `
+            <td>${item.tujuan}</td>
+            <td>${statusOtomax}</td>
+            <td>${statusSupplier} <small class="text-muted d-block">${item.supplier ? '(' + item.supplier.rawStatus + ')' : ''}</small></td>
+            <td><strong>${ket}</strong></td>
+            <td>${snOtomax}</td>
+            <td>${snSupplier}</td>
+        `;
+                tbody.appendChild(tr);
+            });
+        }
+    </script>

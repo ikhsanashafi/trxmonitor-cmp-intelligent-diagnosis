@@ -1,0 +1,513 @@
+<!-- views/monitor.ejs -->
+<% layout('layout') -%>
+
+<div class="modern-card p-3 p-md-4 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+      <h4 class="fw-bold m-0"><i class="bi bi-display me-2"></i> Monitor Transaksi</h4>
+      <p class="text-muted small m-0 mt-1">Analisa transaksi real-time.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse">
+        <i class="bi bi-funnel me-1"></i> Tampilkan Filter
+      </button>
+    </div>
+  </div>
+
+  <!-- FILTER (Collapsible) -->
+  <div class="collapse" id="filterCollapse">
+    <form method="GET" class="row g-3 align-items-end bg-light p-3 rounded border mb-4">
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label small fw-bold">Tanggal Awal</label>
+        <input type="date" name="start" value="<%= start %>" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label small fw-bold">Tanggal Akhir</label>
+        <input type="date" name="end" value="<%= end %>" class="form-control form-control-sm">
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label small fw-bold">Kode Produk</label>
+        <input type="text" name="kode_produk" class="form-control form-control-sm" placeholder="Kode Produk" value="<%= kode_produk %>">
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label small fw-bold">Tujuan</label>
+        <input type="text" name="tujuan" class="form-control form-control-sm" placeholder="Tujuan" value="<%= tujuan %>">
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label small fw-bold">Reseller</label>
+        <input type="text" name="reseller" class="form-control form-control-sm" placeholder="Reseller" value="<%= reseller %>">
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label small fw-bold">Modul</label>
+        <input type="text" name="modul" class="form-control form-control-sm" placeholder="Modul" value="<%= modul %>">
+      </div>
+
+      <!-- keep perpage on filter submit -->
+      <input type="hidden" name="perpage" value="<%= perpage %>">
+
+      <div class="col-12 mt-3 d-flex justify-content-end gap-2">
+        <a href="/monitor" class="btn btn-light border btn-sm">Reset Filter</a>
+        <button class="btn btn-primary btn-sm px-4">Terapkan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- RINGKASAN -->
+  <div class="row g-3 mb-4 animate__animated animate__fadeInUp">
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="modern-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-uppercase text-muted small fw-bold mb-0 ls-1">Total Transaksi</h6>
+          <i class="bi bi-receipt text-secondary fs-5"></i>
+        </div>
+        <h3 class="fw-bold text-dark mb-0"><%= totalRows.toLocaleString('id-ID') %></h3>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="modern-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-uppercase text-muted small fw-bold mb-0 ls-1">Pending</h6>
+          <i class="bi bi-hourglass-split text-secondary fs-5"></i>
+        </div>
+        <h3 class="fw-bold text-warning mb-0"><%= summary.pending.toLocaleString('id-ID') %></h3>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="modern-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-uppercase text-muted small fw-bold mb-0 ls-1">Sukses</h6>
+          <i class="bi bi-check-circle text-secondary fs-5"></i>
+        </div>
+        <h3 class="fw-bold text-success mb-0"><%= summary.success.toLocaleString('id-ID') %></h3>
+      </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-lg-3">
+      <div class="modern-card p-3 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-uppercase text-muted small fw-bold mb-0 ls-1">Gagal</h6>
+          <i class="bi bi-x-circle text-secondary fs-5"></i>
+        </div>
+        <h3 class="fw-bold text-danger mb-0"><%= summary.failed.toLocaleString('id-ID') %></h3>
+      </div>
+    </div>
+  
+    <div class="col-12 col-md-4">
+      <div class="modern-card p-3 h-100 bg-light-subtle">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-uppercase text-muted small fw-bold mb-0 ls-1">Total Beli</h6>
+          <i class="bi bi-cart text-secondary fs-5"></i>
+        </div>
+        <h4 class="fw-bold text-dark mb-0"><span class="text-muted fs-6 me-1">Rp</span><%= summary.totalHargaBeli?.toLocaleString('id-ID') || 0 %></h4>
+      </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+      <div class="modern-card p-3 h-100 bg-light-subtle">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-uppercase text-muted small fw-bold mb-0 ls-1">Total Jual</h6>
+          <i class="bi bi-tag text-secondary fs-5"></i>
+        </div>
+        <h4 class="fw-bold text-dark mb-0"><span class="text-muted fs-6 me-1">Rp</span><%= summary.totalHargaJual?.toLocaleString('id-ID') || 0 %></h4>
+      </div>
+    </div>
+  
+    <div class="col-12 col-md-4">
+      <div class="modern-card p-3 h-100 bg-light-subtle">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="text-uppercase text-muted small fw-bold mb-0 ls-1">Total Laba</h6>
+          <i class="bi bi-graph-up-arrow text-secondary fs-5"></i>
+        </div>
+        <h4 class="fw-bold text-success mb-0"><span class="text-muted fs-6 me-1">Rp</span><%= summary.totalLaba?.toLocaleString('id-ID') || 0 %></h4>
+      </div>
+    </div>
+  </div>
+  
+
+  <!-- TABEL -->
+  <div class="modern-card p-3 p-md-4 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+      <h5 class="fw-bold m-0">Daftar Transaksi</h5>
+      <!-- Perpage selector (form auto-submit on change) -->
+      <form id="perpageForm" method="GET" class="d-flex align-items-center" role="search">
+        <% /* keep current filters as hidden inputs so changing perpage preserves filters */ %>
+        <input type="hidden" name="start" value="<%= start %>">
+        <input type="hidden" name="end" value="<%= end %>">
+        <input type="hidden" name="kode_produk" value="<%= kode_produk %>">
+        <input type="hidden" name="tujuan" value="<%= tujuan %>">
+        <input type="hidden" name="reseller" value="<%= reseller %>">
+        <input type="hidden" name="modul" value="<%= modul %>">
+        <input type="hidden" name="page" value="1"> <!-- reset ke halaman 1 saat ubah perpage -->
+
+        <label class="me-2 text-muted small mb-0">Tampilkan:</label>
+        <select id="perpageSelect" name="perpage" class="form-select form-select-sm" style="width: auto;">
+          <option value="10"  <%= perpage == 10  ? 'selected' : '' %>>10</option>
+          <option value="25"  <%= perpage == 25  ? 'selected' : '' %>>25</option>
+          <option value="50"  <%= perpage == 50  ? 'selected' : '' %>>50</option>
+          <option value="100" <%= perpage == 100 ? 'selected' : '' %>>100</option>
+        </select>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="table modern-table table-bordered align-middle sortable-table">
+        <thead class="table-light">
+          <tr>
+            <th data-sortable>TrxId <span class="sort-ind"></span></th>
+            <th data-sortable>Waktu <span class="sort-ind"></span></th>
+            <th data-sortable>Produk <span class="sort-ind"></span></th>
+            <th data-sortable>Tujuan <span class="sort-ind"></span></th>
+            <th data-sortable>Status <span class="sort-ind"></span></th>
+            <th data-sortable>Reseller <span class="sort-ind"></span></th>
+            <th data-sortable>Modul <span class="sort-ind"></span></th>
+            <th data-sortable>HBeli <span class="sort-ind"></span></th>
+            <th data-sortable>HJual <span class="sort-ind"></span></th>
+            <th data-sortable class="text-end">Laba <span class="sort-ind"></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% rows.forEach(r => { %>
+            <tr>
+              <td><%= r.kode %></td>
+              <td><%= r.tgl_entri %></td>
+              <td><%= r.kode_produk %></td>
+              <td><%= r.tujuan %></td>
+              <td>
+                <% 
+                  let cls = "status-other";
+                  if (r.status == 20) cls = "status-success";
+                  else if (r.status == 40 || r.status == 50 || r.status == 52 || r.status == 53) cls = "status-failed";
+                  else if (r.status == 2) cls = "status-pending";
+                %>
+                <span class="status-pill <%= cls %>"><%= r.status_text %></span>
+              </td>
+              <td><%= r.kode_reseller %></td>
+              <td><%= r.kode_modul %></td>
+              <td class="text-end"><%= r.harga_beli.toLocaleString('id-ID') %></td>
+              <td class="text-end"><%= r.harga.toLocaleString('id-ID') %></td>
+              <td class="text-end fw-bold"><%= r.laba.toLocaleString('id-ID') %></td>
+            </tr>
+          <% }) %>
+          <% if (rows.length === 0) { %>
+            <tr><td colspan="10" class="text-center py-4 text-muted">Tidak ada data transaksi untuk filter ini.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- GRAFIK -->
+<div class="row g-4 mb-4">
+
+  <div class="col-md-6">
+    <div class="modern-card p-3">
+      <div class="chart-title"><i class="bi bi-graph-up me-2"></i> Detail Transaksi per Hari</div>
+      <canvas id="chartHariDetail" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="modern-card p-3">
+      <div class="chart-title"><i class="bi bi-bar-chart-line me-2"></i> Detail Transaksi per Bulan</div>
+      <canvas id="chartBulanDetail" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="modern-card p-3">
+      <div class="chart-title"><i class="bi bi-cash-stack me-2"></i> Keuangan per Jam (dari Trx Sukses)</div>
+      <canvas id="chartKeuanganHari" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="modern-card p-3">
+      <div class="chart-title"><i class="bi bi-calendar-check me-2"></i> Keuangan per Hari (dari Trx Sukses)</div>
+      <canvas id="chartKeuanganBulan" height="120"></canvas>
+    </div>
+  </div>
+
+</div>
+
+  <!-- small debug panel for chart status -->
+  <!-- <div id="chartDebug" class="modern-card p-2 mt-3" style="font-size:13px;color:#333">Memeriksa status chart...</div> -->
+
+  <!-- PAGINATION: smart -->
+  <% if (totalPages > 1) { %>
+    <nav class="d-flex justify-content-center">
+      <ul class="pagination">
+        <% function buildQuery(p) {
+            const params = new URLSearchParams({ start, end, kode_produk, tujuan, reseller, modul, perpage, page: p });
+            return '?' + params.toString();
+           }
+        %>
+
+        <li class="page-item <%= page <= 1 ? 'disabled' : '' %>">
+          <a class="page-link" href="<%= buildQuery(page - 1) %>">«</a>
+        </li>
+
+        <% 
+          const maxPagesToShow = 5;
+          let startPage = Math.max(1, page - Math.floor(maxPagesToShow / 2));
+          let endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
+          if (endPage - startPage + 1 < maxPagesToShow) {
+            startPage = Math.max(1, endPage - maxPagesToShow + 1);
+          }
+        %>
+
+        <% if (startPage > 1) { %>
+          <li class="page-item"><a class="page-link" href="<%= buildQuery(1) %>">1</a></li>
+          <% if (startPage > 2) { %><li class="page-item disabled"><span class="page-link">...</span></li><% } %>
+        <% } %>
+
+        <% for (let i = startPage; i <= endPage; i++) { %>
+          <li class="page-item <%= i === page ? 'active' : '' %>"><a class="page-link" href="<%= buildQuery(i) %>"><%= i %></a></li>
+        <% } %>
+
+        <% if (endPage < totalPages) { %>
+          <% if (endPage < totalPages - 1) { %><li class="page-item disabled"><span class="page-link">...</span></li><% } %>
+          <li class="page-item"><a class="page-link" href="<%= buildQuery(totalPages) %>"><%= totalPages %></a></li>
+        <% } %>
+
+        <li class="page-item <%= page >= totalPages ? 'disabled' : '' %>">
+          <a class="page-link" href="<%= buildQuery(page + 1) %>">»</a>
+        </li>
+      </ul>
+    </nav>
+  <% } %>
+
+<!-- Chart.js (add after body) -->
+<script id="chartHariDetailData" type="application/json"><%- JSON.stringify(chartHariDetail || {}) %></script>
+<script id="chartBulanDetailData" type="application/json"><%- JSON.stringify(chartBulanDetail || {}) %></script>
+<script nonce="<%= cspNonce %>">
+  // Handle perpage select change
+  document.addEventListener('DOMContentLoaded', () => {
+    const perpageSelect = document.getElementById('perpageSelect');
+    if (perpageSelect) {
+      perpageSelect.addEventListener('change', () => {
+        document.getElementById('perpageForm').submit();
+      });
+    }
+  });
+
+  // Parse chart data from JSON script tags (no linter errors)
+  const chartHariDetail = JSON.parse(document.getElementById('chartHariDetailData').textContent);
+  const chartBulanDetail = JSON.parse(document.getElementById('chartBulanDetailData').textContent);
+
+  function updateDebug(msg) {
+    const el = document.getElementById('chartDebug');
+    if (el) el.innerText = msg;
+    else console.log(msg);
+  }
+
+  function initCharts() {
+    try {
+      // --- Chart Harian Detail ---
+      if (document.getElementById('chartHariDetail') && chartHariDetail?.labels) {
+        new Chart(document.getElementById('chartHariDetail'), {
+          type: 'bar',
+          data: {
+            labels: chartHariDetail.labels,
+            datasets: [
+              {
+                label: 'Sukses',
+                data: chartHariDetail.totalSuccess || [],
+                backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                borderColor: 'rgba(40, 167, 69, 1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Gagal',
+                data: chartHariDetail.totalFailed || [],
+                backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                borderColor: 'rgba(220, 53, 69, 1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Total Transaksi',
+                data: chartHariDetail.totalTrans || [],
+                type: 'line',
+                fill: false,
+                borderColor: 'rgba(0, 123, 255, 0.8)',
+                tension: 0.3,
+                pointRadius: 3,
+                borderWidth: 2,
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: true },
+              tooltip: { mode: 'index', intersect: false }
+            },
+            scales: {
+              x: { stacked: true },
+              y: { stacked: true, beginAtZero: true }
+            }
+          }
+        });
+      }
+
+      // --- Chart Bulanan Detail ---
+      if (document.getElementById('chartBulanDetail') && chartBulanDetail?.labels) {
+        new Chart(document.getElementById('chartBulanDetail'), {
+          type: 'bar',
+          data: {
+            labels: chartBulanDetail.labels,
+            datasets: [
+              {
+                label: 'Sukses',
+                data: chartBulanDetail.totalSuccess || [],
+                backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                borderColor: 'rgba(40, 167, 69, 1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Gagal',
+                data: chartBulanDetail.totalFailed || [],
+                backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                borderColor: 'rgba(220, 53, 69, 1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Total Transaksi',
+                data: chartBulanDetail.totalTrans || [],
+                type: 'line',
+                fill: false,
+                borderColor: 'rgba(0, 123, 255, 0.8)',
+                tension: 0.3,
+                pointRadius: 3,
+                borderWidth: 2,
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: true },
+              tooltip: { mode: 'index', intersect: false }
+            },
+            scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+          }
+        });
+      }
+
+      // --- Chart Keuangan Harian ---
+      if (document.getElementById('chartKeuanganHari') && chartHariDetail?.labels) {
+        new Chart(document.getElementById('chartKeuanganHari'), {
+          type: 'bar',
+          data: {
+            labels: chartHariDetail.labels,
+            datasets: [
+              {
+                label: 'Total Laba',
+                data: chartHariDetail.totalLaba || [],
+                backgroundColor: 'rgba(25, 135, 84, 0.7)',
+                borderColor: 'rgba(25, 135, 84, 1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Total Harga Beli',
+                data: chartHariDetail.totalHargaBeli || [],
+                backgroundColor: 'rgba(108, 117, 125, 0.7)',
+                borderColor: 'rgba(108, 117, 125, 1)',
+                borderWidth: 1,
+                hidden: true
+              },
+              {
+                label: 'Total Harga Jual',
+                data: chartHariDetail.totalHargaJual || [],
+                type: 'line',
+                fill: false,
+                borderColor: 'rgba(13, 202, 240, 0.8)',
+                tension: 0.3,
+                pointRadius: 3,
+                borderWidth: 2,
+                hidden: true
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { display: true }, tooltip: { mode: 'index', intersect: false } },
+            scales: { y: { beginAtZero: true, ticks: { callback: value => new Intl.NumberFormat('id-ID').format(value) } } }
+          }
+        });
+      }
+
+      // --- Chart Keuangan Bulanan ---
+      if (document.getElementById('chartKeuanganBulan') && chartBulanDetail?.labels) {
+        new Chart(document.getElementById('chartKeuanganBulan'), {
+          type: 'bar',
+          data: {
+            labels: chartBulanDetail.labels,
+            datasets: [
+              {
+                label: 'Total Laba',
+                data: chartBulanDetail.totalLaba || [],
+                backgroundColor: 'rgba(25, 135, 84, 0.7)',
+                borderColor: 'rgba(25, 135, 84, 1)',
+                borderWidth: 1
+              },
+              {
+                label: 'Total Harga Beli',
+                data: chartBulanDetail.totalHargaBeli || [],
+                backgroundColor: 'rgba(108, 117, 125, 0.7)',
+                borderColor: 'rgba(108, 117, 125, 1)',
+                borderWidth: 1,
+                hidden: true
+              },
+              {
+                label: 'Total Harga Jual',
+                data: chartBulanDetail.totalHargaJual || [],
+                type: 'line',
+                fill: false,
+                borderColor: 'rgba(13, 202, 240, 0.8)',
+                tension: 0.3,
+                pointRadius: 3,
+                borderWidth: 2,
+                hidden: true
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            plugins: { legend: { display: true }, tooltip: { mode: 'index', intersect: false } },
+            scales: { y: { beginAtZero: true, ticks: { callback: value => new Intl.NumberFormat('id-ID').format(value) } } }
+          }
+        });
+      }
+
+      // summary debug info
+      try {
+        const info = [];
+        info.push('Chart.js loaded: ' + (typeof Chart !== 'undefined'));
+        info.push('canvas chartHariDetail: ' + !!document.getElementById('chartHariDetail'));
+        info.push('canvas chartBulanDetail: ' + !!document.getElementById('chartBulanDetail'));
+        info.push('chartHariDetail.labels length: ' + (Array.isArray(chartHariDetail.labels) ? chartHariDetail.labels.length : 'n/a'));
+        info.push('chartBulanDetail.labels length: ' + (Array.isArray(chartBulanDetail.labels) ? chartBulanDetail.labels.length : 'n/a'));
+        updateDebug(info.join('\n'));
+      } catch (ee) {
+        updateDebug('Charts initialized. (debug gather failed)');
+      }
+
+    } catch (e) {
+      console.error('Error initializing charts:', e);
+      updateDebug('Error initializing charts: ' + (e && e.message ? e.message : String(e)));
+    }
+  }
+
+  // If Chart.js isn't loaded yet, load it dynamically, otherwise init immediately
+  if (typeof Chart === 'undefined') {
+    updateDebug('Memuat Chart.js dari CDN...');
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js';
+    s.addEventListener('load', function() { initCharts(); });
+    s.addEventListener('error', function() { updateDebug('Gagal memuat Chart.js dari CDN'); console.error('Failed to load Chart.js from CDN'); });
+    document.head.appendChild(s);
+  } else {
+    initCharts();
+  }
+</script>

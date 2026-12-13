@@ -1,0 +1,94 @@
+<% layout('layout') -%>
+
+
+<div class="modern-card p-3 p-md-4 mb-4">
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <h4 class="fw-semibold mb-0"><i class="bi bi-bar-chart-steps me-2"></i> Cek Transaksi Produk Reseller</h4>
+    <a href="/monitor/compare/export?start_date=<%= start_date %>&end_date=<%= end_date %>&reseller=<%= reseller %>&compare_status=<%= compareStatus %>&produk=<%= produk %>"
+      class="btn btn-success d-inline-flex align-items-center gap-2">
+      <i class="bi bi-file-earmark-excel"></i> Export Excel
+    </a>
+  </div>
+
+  <form method="get" class="row g-3 mb-4 modern-filter align-items-end">
+    <div class="col-md-2">
+      <label class="form-label">Tanggal Dari</label>
+      <input type="date" name="start_date" class="form-control" value="<%= start_date || '' %>">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Tanggal Sampai</label>
+      <input type="date" name="end_date" class="form-control" value="<%= end_date || '' %>">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Reseller</label>
+      <input type="text" name="reseller" class="form-control" value="<%= reseller || '' %>" placeholder="Kode/Nama">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Produk</label>
+      <input type="text" name="produk" class="form-control" value="<%= produk || '' %>" placeholder="Nama Produk">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label">Status</label>
+      <select name="compare_status" class="form-select">
+        <option value="" <%= compareStatus==""?"selected":"" %>>Semua</option>
+        <option value="ok" <%= compareStatus=="ok"?"selected":"" %>>Sudah</option>
+        <option value="missing" <%= compareStatus=="missing"?"selected":"" %>>Belum Hari Ini</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="btn btn-primary flex-fill"><i class="bi bi-funnel"></i> Filter</button>
+      <a href="/monitor/compare" class="btn btn-secondary flex-fill"><i class="bi bi-arrow-clockwise"></i> Reset</a>
+    </div>
+  </form>
+
+  <% if (error) { %>
+    <div class="alert alert-danger"><%= error %></div>
+  <% } %>
+
+  <div class="table-responsive">
+    <table class="table modern-table table-bordered align-middle sortable-table">
+      <thead class="table-light">
+        <tr>
+          <th data-sortable>Produk <span class="sort-ind"></span></th>
+          <th data-sortable>Rentang Tanggal <span class="sort-ind"></span></th>
+          <th data-sortable>Hari Ini <span class="sort-ind"></span></th>
+          <th data-sortable>Status <span class="sort-ind"></span></th>
+          <th data-sortable>Transaksi Terakhir <span class="sort-ind"></span></th>
+          <th data-sortable>Total Harga Beli <span class="sort-ind"></span></th>
+          <th data-sortable>Total Harga <span class="sort-ind"></span></th>
+          <th data-sortable>Total Laba <span class="sort-ind"></span></th>
+          <th data-sortable>Total Transaksi <span class="sort-ind"></span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% compareRows.forEach(r => { %>
+          <tr>
+            <td><span class="fw-semibold"><%= r.produk %></span></td>
+            <td>
+              <%- r.inRange
+                ? '<span class="badge bg-success-subtle text-success"><i class="bi bi-check-circle-fill"></i> Ya</span>'
+                : '<span class="badge bg-danger-subtle text-danger"><i class="bi bi-exclamation-circle-fill"></i> Tidak</span>'
+              %>
+            </td>
+            <td>
+              <%- r.today
+                ? '<span class="badge bg-success-subtle text-success"><i class="bi bi-check-circle-fill"></i> Ya</span>'
+                : '<span class="badge bg-danger-subtle text-danger"><i class="bi bi-exclamation-circle-fill"></i> Tidak</span>'
+              %>
+            </td>
+            <% if (r.statusCode === "missing") { %>
+              <td><span class="badge bg-danger-subtle text-danger"><%= r.statusText %></span></td>
+            <% } else { %>
+              <td><span class="badge bg-success-subtle text-success"><%= r.statusText %></span></td>
+            <% } %>
+            <td><%= r.lastTrans || "-" %></td>
+            <td><span class="text-primary fw-semibold">Rp <%= r.totalHargaBeli || 0 %></span></td>
+            <td><span class="text-success fw-semibold">Rp <%= r.totalHarga || 0 %></span></td>
+            <td><span class="fw-semibold"><%= r.totalLaba || 0 %></span></td>
+            <td><span class="fw-semibold"><%= r.totalTrans || 0 %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

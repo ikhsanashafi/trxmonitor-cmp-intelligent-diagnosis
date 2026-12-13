@@ -1,0 +1,61 @@
+<% layout('layout') -%>
+
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="modern-card p-4 mb-4">
+      <div class="d-flex align-items-center mb-4 border-bottom pb-3">
+        <a href="/modul" class="btn btn-outline-secondary btn-sm me-3"><i class="bi bi-arrow-left"></i></a>
+        <h4 class="fw-bold m-0">Edit Modul: <%= m.kode %></h4>
+      </div>
+
+      <form action="/modul/save" method="post">
+        <input type="hidden" name="kode" value="<%= m.kode %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-muted">Kode Modul</label>
+            <input class="form-control bg-light" value="<%= m.kode %>" disabled readonly>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold small text-muted">Status</label>
+            <div class="form-control bg-light d-flex align-items-center">
+              <% if (m.aktif == 1) { %>
+                <span class="badge bg-success-subtle text-success border border-success-subtle me-2">Aktif</span>
+              <% } else { %>
+                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle me-2">Nonaktif</span>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small text-muted">Nama Label</label>
+          <input class="form-control bg-light" value="<%= m.label %>" disabled readonly>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold small text-muted">Saldo Saat Ini</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0">Rp</span>
+            <input class="form-control bg-light border-start-0" value="<%= (m.saldo || 0).toLocaleString('id-ID') %>" disabled readonly>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Telegram Chat ID <small class="text-muted fw-normal">(Auto Complain)</small></label>
+          <div class="input-group">
+            <span class="input-group-text bg-white"><i class="bi bi-telegram text-info"></i></span>
+            <input type="text" name="telegram_chat_id" class="form-control" placeholder="Contoh: 123456789" value="<%= m.telegram_chat_id %>">
+          </div>
+          <div class="form-text text-muted"><i class="bi bi-info-circle"></i> Jika diisi, transaksi pending > 5 menit akan dikirim ke chat ID ini.</div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+          <a href="/modul" class="btn btn-light border">Batal</a>
+          <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save me-1"></i> Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

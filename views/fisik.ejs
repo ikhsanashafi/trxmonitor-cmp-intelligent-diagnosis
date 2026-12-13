@@ -1,0 +1,145 @@
+<% layout('layout') -%>
+
+<div class="modern-card p-3 p-md-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="fw-bold m-0"><i class="bi bi-search me-2"></i> Pencarian Data Fisik</h4>
+      <p class="text-muted small m-0 mt-1">Cari status voucher/SN secara massal.</p>
+    </div>
+    <a href="/fisik-harian" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i> Dashboard Harian</a>
+  </div>
+
+  <!-- Input Section -->
+  <div class="bg-light-subtle p-4 rounded-3 mb-4 border">
+    <form action="/fisik/search" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="mb-3">
+        <label for="sn_list" class="form-label fw-semibold">Daftar SN / VN</label>
+        <textarea class="form-control font-monospace" id="sn_list" name="sn_list" rows="5" placeholder="Masukkan nomor, pisahkan dengan Enter atau Koma..." style="font-size: 0.9rem;"><%= sns %></textarea>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i> Cari Data</button>
+        <a href="/fisik" class="btn btn-light border">Reset</a>
+      </div>
+    </form>
+  </div>
+
+  <% if (error) { %>
+    <div class="alert alert-danger animate__animated animate__fadeIn"><i class="bi bi-exclamation-triangle-fill me-2"></i> <%= error %></div>
+  <% } %>
+
+  <% if (typeof results !== 'undefined' && results.length > 0) { %>
+    <div class="animate__animated animate__fadeInUp">
+      <div class="d-flex justify-content-between align-items-end mb-3">
+        <h5 class="fw-bold m-0 text-primary"><i class="bi bi-list-check me-2"></i> Hasil Pencarian (<%= results.length %>)</h5>
+        <form action="/fisik/export" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="sn_list" value="<%= sns %>">
+            <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i> Export Excel</button>
+        </form>
+      </div>
+
+      <!-- Client-side Filter -->
+      <div class="row g-2 mb-3 modern-filter">
+        <div class="col-md-4">
+          <div class="input-group input-group-sm">
+             <span class="input-group-text bg-white border-end-0"><i class="bi bi-upc-scan text-muted"></i></span>
+             <input type="text" id="vnFilter" class="form-control border-start-0 ps-0" placeholder="Filter VN/SN...">
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="input-group input-group-sm">
+             <span class="input-group-text bg-white border-end-0"><i class="bi bi-box-seam text-muted"></i></span>
+             <input type="text" id="kodeProdukFilter" class="form-control border-start-0 ps-0" placeholder="Filter Produk...">
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="input-group input-group-sm">
+             <span class="input-group-text bg-white border-end-0"><i class="bi bi-info-circle text-muted"></i></span>
+             <input type="text" id="statusFilter" class="form-control border-start-0 ps-0" placeholder="Filter Status...">
+          </div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table modern-table table-bordered table-hover align-middle sortable-table" id="fisikTable">
+          <thead class="table-light">
+            <tr>
+              <th data-sortable>Kode Produk <span class="sort-ind"></span></th>
+              <th data-sortable>VN <span class="sort-ind"></span></th>
+              <th data-sortable>SN <span class="sort-ind"></span></th>
+              <th data-sortable>Status <span class="sort-ind"></span></th>
+              <th data-sortable>Kode Trx <span class="sort-ind"></span></th>
+              <th data-sortable>Tgl Entri <span class="sort-ind"></span></th>
+              <th data-sortable>Tgl Kadaluarsa <span class="sort-ind"></span></th>
+              <th data-sortable>Keterangan <span class="sort-ind"></span></th>
+            </tr>
+          </thead>
+          <tbody id="fisikTableBody">
+            <% results.forEach(item => { %>
+              <tr>
+                <td class="fw-semibold"><%= item.kode_produk %></td>
+                <td class="font-monospace"><%= item.vn %></td>
+                <td class="font-monospace"><%= item.sn %></td>
+                <td>
+                  <% if (item.status === 'Active') { %>
+                    <span class="badge bg-success-subtle text-success">Active</span>
+                  <% } else if (item.status === 'Used') { %>
+                    <span class="badge bg-secondary-subtle text-secondary">Used</span>
+                  <% } else { %>
+                    <span class="badge bg-light text-dark border"><%= item.status %></span>
+                  <% } %>
+                </td>
+                <td><%= item.kode_transaksi || '-' %></td>
+                <td class="small"><%= item.tgl_entri || '-' %></td>
+                <td class="small"><%= item.tgl_kadaluarsa || '-' %></td>
+                <td class="small text-muted"><%= item.keterangan %></td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } else if (sns && sns.length > 0) { %>
+    <div class="alert alert-warning mt-3 animate__animated animate__fadeIn" role="alert">
+      <i class="bi bi-search me-2"></i> Data tidak ditemukan untuk nomor yang dimasukkan.
+    </div>
+  <% } %>
+</div>
+
+    <script nonce="<%= cspNonce %>">
+    document.addEventListener("DOMContentLoaded", () => {
+        const vnFilter = document.getElementById('vnFilter');
+        const statusFilter = document.getElementById('statusFilter');
+        const kodeProdukFilter = document.getElementById('kodeProdukFilter');
+        const tableBody = document.getElementById('fisikTableBody');
+        if (!tableBody) return;
+
+        const rows = Array.from(tableBody.getElementsByTagName('tr'));
+
+        function applyFilters() {
+            const vnText = vnFilter.value.toLowerCase();
+            const kodeProdukText = kodeProdukFilter.value.toLowerCase();
+            const statusText = statusFilter.value.toLowerCase();
+
+            rows.forEach(row => {
+                const kodeProdukCell = row.cells[0].textContent.toLowerCase();
+                const vnCell = row.cells[1].textContent.toLowerCase();
+                const statusCell = row.cells[3].textContent.toLowerCase();
+
+                const show = vnCell.includes(vnText) && 
+                             kodeProdukCell.includes(kodeProdukText) &&
+                             statusCell.includes(statusText);
+                row.style.display = show ? '' : 'none';
+            });
+        }
+
+        function filterTable() {
+            applyFilters();
+        }
+
+        vnFilter.addEventListener('keyup', filterTable);
+        kodeProdukFilter.addEventListener('keyup', filterTable);
+        statusFilter.addEventListener('keyup', filterTable);
+    });
+    </script>

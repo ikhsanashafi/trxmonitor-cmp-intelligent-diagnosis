@@ -1,0 +1,107 @@
+
+<% layout('layout') -%>
+
+<div class="modern-card p-3 p-md-4 mb-4">
+    <h4 class="fw-semibold mb-4"><i class="bi bi-cash-coin me-2"></i> Mutasi Deposit</h4>
+    <div class="modern-card mb-4 p-3 bg-light border rounded shadow-sm">
+      <form action="/mutasi/deposit" method="get" class="row g-3 align-items-end">
+        <% const f = filters || {}; %>
+        <div class="col-md-3">
+          <label for="filterKodeReseller" class="form-label">Kode Reseller</label>
+          <input type="text" class="form-control" id="filterKodeReseller" name="kode_reseller" placeholder="Kode Reseller" value="<%= f.kode_reseller || '' %>">
+        </div>
+        <div class="col-md-3">
+          <label for="filterTanggalAwal" class="form-label">Tanggal Awal</label>
+          <input type="date" class="form-control" id="filterTanggalAwal" name="tanggal_awal" value="<%= f.tanggal_awal || '' %>">
+        </div>
+        <div class="col-md-3">
+          <label for="filterTanggalAkhir" class="form-label">Tanggal Akhir</label>
+          <input type="date" class="form-control" id="filterTanggalAkhir" name="tanggal_akhir" value="<%= f.tanggal_akhir || '' %>">
+        </div>
+        <div class="col-md-2">
+          <label for="filterKeterangan" class="form-label">Keterangan</label>
+          <input type="text" class="form-control" id="filterKeterangan" name="keterangan" placeholder="Keterangan" value="<%= f.keterangan || '' %>">
+        </div>
+        <div class="col-12 mt-3 d-flex justify-content-end">
+          <div class="btn-group" role="group" aria-label="Filter Actions">
+            <button type="submit" class="btn btn-outline-primary me-2"><i class="bi bi-funnel"></i> Filter</button>
+            <a href="/mutasi/deposit" class="btn btn-secondary me-2" title="Reset Filter"><i class="bi bi-x-circle"></i> Reset</a>
+            <a href="/mutasi/cocokkan<%= (f.kode_reseller || f.tanggal_awal || f.tanggal_akhir || f.keterangan) ? `?kode_reseller=${encodeURIComponent(f.kode_reseller||'')}&tanggal_awal=${encodeURIComponent(f.tanggal_awal||'')}&tanggal_akhir=${encodeURIComponent(f.tanggal_akhir||'')}&keterangan=${encodeURIComponent(f.keterangan||'')}` : '' %>" class="btn btn-success" title="Cocokkan Mutasi Bank"><i class="bi bi-bank2"></i> Cocokkan</a>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="table modern-table table-bordered table-striped align-middle sortable-table">
+        <thead class="table-light">
+          <tr>
+            <th data-sortable>Kode <span class="sort-ind"></span></th>
+            <th data-sortable>Kode Reseller <span class="sort-ind"></span></th>
+            <th data-sortable>Tanggal <span class="sort-ind"></span></th>
+            <th data-sortable>Jumlah <span class="sort-ind"></span></th>
+            <th data-sortable>Keterangan <span class="sort-ind"></span></th>
+            <th data-sortable>Saldo Akhir <span class="sort-ind"></span></th>
+            <th data-sortable>Kode Pemakai <span class="sort-ind"></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (error) { %>
+            <tr>
+              <td colspan="7" class="text-center py-4 text-danger"><%= error %></td>
+            </tr>
+          <% } else if (!deposits || deposits.length === 0) { %>
+            <tr>
+              <td colspan="7" class="text-center py-4 text-muted">Tidak ada data mutasi deposit.</td>
+            </tr>
+          <% } else { %>
+            <% for (const item of deposits) { %>
+              <tr>
+                <td class="text-center align-middle"><%= item.kode %></td>
+                <td class="text-center align-middle"><%= item.kode_reseller %></td>
+                <td class="text-center align-middle" style="font-family:monospace;"><%= item.tanggal %></td>
+                <td class="text-end align-middle"><%= item.jumlah %></td>
+                <td class="text-center align-middle"><%= item.keterangan %></td>
+                <td class="text-end align-middle"><%= item.saldo_akhir %></td>
+                <td class="text-center align-middle"><%= item.kode_pemakai %></td>
+              </tr>
+            <% } %>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+    <!-- Pagination -->
+    <div class="modern-pagination d-flex flex-column align-items-center mt-4 mb-2">
+      <% if (typeof page !== 'undefined' && typeof totalPages !== 'undefined' && totalPages > 1) { %>
+        <div class="mb-2 text-muted">Page <%= page %> of <%= totalPages %></div>
+        <div class="btn-group" role="group" aria-label="Pagination">
+          <% const filterParams = [];
+             if (f.kode_reseller) filterParams.push(`kode_reseller=${encodeURIComponent(f.kode_reseller)}`);
+             if (f.tanggal_awal) filterParams.push(`tanggal_awal=${encodeURIComponent(f.tanggal_awal)}`);
+             if (f.tanggal_akhir) filterParams.push(`tanggal_akhir=${encodeURIComponent(f.tanggal_akhir)}`);
+             if (f.keterangan) filterParams.push(`keterangan=${encodeURIComponent(f.keterangan)}`);
+             const filterQuery = filterParams.length ? '&' + filterParams.join('&') : '';
+          %>
+          <% if (page > 1) { %>
+            <a href="?page=<%= page-1 %><%= filterQuery %>" class="btn btn-outline-primary">Prev</a>
+          <% } %>
+          <% if (page > 3) { %>
+            <a href="?page=1<%= filterQuery %>" class="btn btn-outline-primary">1</a>
+            <% if (page > 4) { %><span class="btn btn-light disabled">...</span><% } %>
+          <% } %>
+          <% for (let i = Math.max(2, page-2); i <= Math.min(totalPages-1, page+2); i++) { %>
+            <a href="?page=<%= i %><%= filterQuery %>" class="btn <%= i === page ? 'btn-primary' : 'btn-outline-primary' %>"><%= i %></a>
+          <% } %>
+          <% if (page < totalPages - 2) { %>
+            <% if (page < totalPages - 3) { %><span class="btn btn-light disabled">...</span><% } %>
+            <a href="?page=<%= totalPages %><%= filterQuery %>" class="btn btn-outline-primary"><%= totalPages %></a>
+          <% } %>
+          <% if (page < totalPages) { %>
+            <a href="?page=<%= page+1 %><%= filterQuery %>" class="btn btn-outline-primary">Next</a>
+          <% } %>
+        </div>
+      <% } else { %>
+        <span class="text-muted">Page 1 of 1</span>
+      <% } %>
+    </div>
+  </div>
+</div>

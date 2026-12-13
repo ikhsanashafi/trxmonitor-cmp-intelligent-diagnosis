@@ -1,0 +1,180 @@
+<% layout('layout') -%>
+
+
+<!-- style dipindahkan ke layout.ejs -->
+
+<div class="container-fluid px-0">
+  <div class="row g-4">
+    <!-- LEFT COLUMN: SYSTEM OVERVIEW -->
+    <div class="col-12 col-lg-4">
+      <div class="modern-card p-4 mb-4 h-100 animate__animated animate__fadeIn">
+        <div class="card-header fw-bold bg-white border-bottom mb-3"><i class="bi bi-bar-chart me-2"></i> System Overview</div>
+        <div class="d-flex flex-column gap-4">
+          <div class="d-flex align-items-center gap-3">
+            <div class="flex-shrink-0 dashboard-status-icon"><i class="bi bi-server fs-2 text-primary"></i></div>
+            <div>
+              <div class="fw-semibold">SQL Server</div>
+              <span class="badge dashboard-badge <%= sqlStatus.ok ? 'bg-success' : 'bg-danger' %>" title="<%= sqlStatus.message %>">
+                <%= sqlStatus.ok ? 'Connected' : 'Error' %>
+              </span>
+              <div class="small text-muted"><%= sqlStatus.message %></div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <div class="flex-shrink-0 dashboard-status-icon"><i class="bi bi-telegram fs-2 text-info"></i></div>
+            <div>
+              <div class="fw-semibold">Telegram</div>
+              <span class="badge dashboard-badge <%= tgStatus.ok ? 'bg-info' : 'bg-warning' %>" title="<%= tgStatus.message %>">
+                <%= tgStatus.ok ? 'Configured' : 'Missing' %>
+              </span>
+              <div class="small text-muted"><%= tgStatus.message %></div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <div class="flex-shrink-0 dashboard-status-icon"><i class="bi bi-hourglass-split fs-2 text-primary"></i></div>
+            <div>
+              <div class="fw-semibold">Pending</div>
+              <span class="badge dashboard-badge bg-primary" title="Jumlah transaksi pending">
+                <%= pendingCount %>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: NOTIFICATIONS & MANUAL -->
+    <div class="col-12 col-lg-8">
+      <div class="modern-card p-0 mb-4 animate__animated animate__fadeIn">
+        <div class="card-header fw-bold bg-white border-bottom"><i class="bi bi-bell-fill"></i> Recent Notifications</div>
+        <div class="card-body">
+          <!-- Filter -->
+          <form class="row g-2 mb-3 modern-filter position-relative" method="get">
+            <div class="col-md-4 position-relative">
+              <span class="input-icon"><i class="bi bi-upc-scan"></i></span>
+              <input type="text" name="kode_produk" class="form-control form-control-sm" placeholder="Kode Produk" value="<%= kode_produk_filter %>">
+            </div>
+            <div class="col-md-4 position-relative">
+              <span class="input-icon"><i class="bi bi-person-badge"></i></span>
+              <input type="text" name="tujuan" class="form-control form-control-sm" placeholder="Tujuan" value="<%= tujuan_filter %>">
+            </div>
+            <div class="col-md-4 d-flex">
+              <button class="btn btn-sm btn-primary me-2"><i class="bi bi-funnel"></i> Filter</button>
+              <a href="/" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise"></i> Reset</a>
+            </div>
+          </form>
+          <!-- Table -->
+          <div class="table-responsive">
+            <table class="table modern-table table-bordered align-middle sortable-table-modul">
+                <thead class="table-light">
+                  <tr>
+                    <th>#</th>
+                    <th>Kode Produk</th>
+                    <th>Tujuan</th>
+                    <th>Status</th>
+                    <th>Tgl Entri</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% notifRows.forEach(function(r){ %>
+                    <tr>
+                      <td><%= r.id %></td>
+                      <td><%= r.kode_produk %></td>
+                      <td><%= r.tujuan %></td>
+                      <td>
+                        <span class="badge dashboard-badge <%= r.status == 0 ? 'bg-warning' : (r.status == 2 ? 'bg-danger' : 'bg-success') %>" title="Status: <%= r.status %>">
+                          <%= r.status %>
+                        </span>
+                      </td>
+                      <td><%= r.waktu %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="modern-pagination">
+              <span class="text-muted">Page <%= page %> of <%= totalPages %></span>
+              <% if (page > 1) { %>
+                <a href="?page=<%= page-1 %>&kode_produk=<%= kode_produk_filter %>&tujuan=<%= tujuan_filter %>" class="btn btn-outline-primary">« Prev</a>
+              <% } %>
+              <% if (page < totalPages) { %>
+                <a href="?page=<%= page+1 %>&kode_produk=<%= kode_produk_filter %>&tujuan=<%= tujuan_filter %>" class="btn btn-outline-primary">Next »</a>
+              <% } %>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual -->
+      <div class="modern-card p-0 animate__animated animate__fadeIn">
+        <div class="card-header fw-bold"><i class="bi bi-gear me-2"></i> Manual Actions</div>
+        <div class="card-body text-center">
+          <!-- AUTOBLOCK TOGGLE BUTTON -->
+          <button 
+            id="btn-autoblock"
+            data-enabled="<%= autoblock_enabled %>"
+            class="btn btn-sm <%= autoblock_enabled ? 'btn-success' : 'btn-danger' %> mb-3">
+            Auto-Block: <%= autoblock_enabled ? 'ON' : 'OFF' %>
+          </button>
+
+          <form action="/autoblock" method="get" class="mb-3">
+            <button class="btn btn-sm btn-outline-primary">Open Config</button>
+          </form>
+
+          <p class="text-muted">Scheduler berjalan di background.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080"></div>
+
+<script nonce="<%= cspNonce %>">
+const csrfToken = '<%= csrfToken %>';
+
+document.addEventListener("DOMContentLoaded", () => {
+  // Bind autoblock toggle button
+  const autoblockBtn = document.getElementById("btn-autoblock");
+  if (autoblockBtn) {
+    autoblockBtn.addEventListener("click", async () => {
+      const current = Number(autoblockBtn.dataset.enabled);
+      const newStatus = current === 1 ? 0 : 1;
+
+      autoblockBtn.disabled = true;
+      autoblockBtn.innerText = "Processing...";
+
+      try {
+        const res = await fetch("/autoblock/toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: newStatus })
+        });
+
+        const data = await res.json();
+
+        if (data.ok) {
+          // update state
+          autoblockBtn.dataset.enabled = newStatus;
+
+          autoblockBtn.classList.remove("btn-success", "btn-danger");
+          autoblockBtn.classList.add(newStatus === 1 ? "btn-success" : "btn-danger");
+          autoblockBtn.innerText = `Auto-Block: ${newStatus === 1 ? "ON" : "OFF"}`;
+        } else {
+          alert("Gagal mengubah status: " + data.message);
+          autoblockBtn.innerText = `Auto-Block: ${current === 1 ? "ON" : "OFF"}`;
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+        autoblockBtn.innerText = `Auto-Block: ${current === 1 ? "ON" : "OFF"}`;
+      }
+
+      autoblockBtn.disabled = false;
+    });
+  }
+});
+</script>

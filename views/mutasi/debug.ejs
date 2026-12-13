@@ -1,0 +1,94 @@
+<% layout('layout') -%>
+
+<div class="modern-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold m-0"><i class="bi bi-bug me-2"></i> Debug File Mutasi</h4>
+    <a href="/mutasi/cocokkan" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Kembali</a>
+  </div>
+
+  <p class="text-muted">Upload file mutasi (CSV/Excel) untuk melihat bagaimana sistem membacanya. Ini berguna untuk memperbaiki format yang tidak terdeteksi.</p>
+
+  <form action="/mutasi/debug?_csrf=<%= csrfToken %>" method="post" enctype="multipart/form-data" class="mb-4">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-8">
+        <label class="form-label fw-bold">Pilih File</label>
+        <input type="file" class="form-control" name="debugFile" accept=".csv, .xlsx, .xls" required>
+      </div>
+      <div class="col-md-4">
+        <button type="submit" class="btn btn-warning w-100"><i class="bi bi-search"></i> Analisa File</button>
+      </div>
+    </div>
+  </form>
+
+  <% if (error) { %>
+    <div class="alert alert-danger"><%= error %></div>
+  <% } %>
+
+  <% if (result) { %>
+    <div class="card bg-light border mb-4">
+      <div class="card-body">
+        <h5 class="card-title fw-bold">Hasil Deteksi</h5>
+        <div class="row">
+          <div class="col-md-4">
+            <strong>Format Terdeteksi:</strong> 
+            <span class="badge bg-<%= result.format === 'UNKNOWN' ? 'danger' : 'success' %> fs-6"><%= result.format %></span>
+          </div>
+          <div class="col-md-4">
+            <strong>Header Index:</strong> <%= result.headerIdx %>
+          </div>
+          <div class="col-md-4">
+            <strong>Column Map:</strong> <pre class="mb-0 small"><%= JSON.stringify(result.colMap) %></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h5 class="fw-bold mt-4">20 Baris Pertama (Raw Data)</h5>
+    <div class="table-responsive mb-4">
+      <table class="table table-bordered table-sm table-striped font-monospace" style="font-size: 0.8rem;">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th>
+            <th>Content (Array/Object)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% result.rawRows.forEach((row, idx) => { %>
+            <tr class="<%= idx === result.headerIdx ? 'table-warning border-3 border-warning' : '' %>">
+              <td><%= idx %></td>
+              <td><%= JSON.stringify(row) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <h5 class="fw-bold">Hasil Parsing (Preview)</h5>
+    <div class="table-responsive">
+      <table class="table table-bordered table-sm table-hover">
+        <thead class="table-light">
+          <tr>
+            <th>Tanggal</th>
+            <th>Keterangan</th>
+            <th>Jumlah</th>
+            <th>Tipe</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (result.parsedRows.length === 0) { %>
+            <tr><td colspan="4" class="text-center text-muted">Tidak ada data yang berhasil diparsing.</td></tr>
+          <% } %>
+          <% result.parsedRows.forEach(r => { %>
+            <tr>
+              <td><%= r.bankTanggal %></td>
+              <td><%= r.bankKeterangan %></td>
+              <td><%= r.bankJumlah %></td>
+              <td><%= r.bankTipe %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

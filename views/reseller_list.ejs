@@ -1,0 +1,124 @@
+<% layout('layout') -%>
+
+<div class="modern-card p-3 p-md-4 mb-4">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+    <div>
+      <h4 class="fw-bold m-0"><i class="bi bi-people me-2"></i> Daftar Reseller</h4>
+      <p class="text-muted small m-0 mt-1">Data master reseller dan status keaktifan.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+       <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse">
+        <i class="bi bi-funnel me-1"></i> Filter
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter Section -->
+  <div class="collapse show" id="filterCollapse">
+    <form method="GET" action="/reseller" class="row g-2 mb-4 align-items-end bg-light p-3 rounded border" id="resellerFilterForm" autocomplete="off">
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold text-muted mb-1">Kode</label>
+        <input type="text" name="kode" placeholder="Cari Kode..." class="form-control form-control-sm" value="<%= filters.kode || '' %>">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small fw-bold text-muted mb-1">Nama</label>
+        <input type="text" name="nama" placeholder="Cari Nama..." class="form-control form-control-sm" value="<%= filters.nama || '' %>">
+      </div>
+      <div class="col-6 col-md-3">
+        <label class="form-label small fw-bold text-muted mb-1">Pemilik</label>
+        <input type="text" name="pemilik" placeholder="Cari Pemilik..." class="form-control form-control-sm" value="<%= filters.pemilik || '' %>">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold text-muted mb-1">Level</label>
+        <select name="level" class="form-select form-select-sm">
+          <option value="">Semua</option>
+          <% uniqueLevels.forEach(level => { %>
+            <option value="<%= level %>" <%= filters.level === level ? 'selected' : '' %>><%= level %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-bold text-muted mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">Semua</option>
+          <option value="aktif" <%= filters.status === 'aktif' ? 'selected' : '' %>>Aktif</option>
+          <option value="tidak aktif" <%= filters.status === 'tidak aktif' ? 'selected' : '' %>>Tidak Aktif</option>
+        </select>
+      </div>
+      <div class="col-12 d-flex justify-content-end mt-2">
+        <a href="/reseller" class="btn btn-light border btn-sm me-2"><i class="bi bi-arrow-clockwise me-1"></i> Reset</a>
+        <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search me-1"></i> Cari</button>
+      </div>
+    </form>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert alert-danger animate__animated animate__fadeIn"><i class="bi bi-exclamation-triangle-fill me-2"></i> <%= error %></div>
+  <% } %>
+
+  <div class="table-responsive">
+    <table class="table modern-table table-bordered table-hover align-middle sortable-table" id="resellerTable">
+      <thead class="table-light">
+        <tr>
+          <th data-sortable>Kode <span class="sort-ind"></span></th>
+          <th data-sortable>Nama <span class="sort-ind"></span></th>
+          <th data-sortable class="text-end">Saldo <span class="sort-ind"></span></th>
+          <th data-sortable>Alamat <span class="sort-ind"></span></th>
+          <th data-sortable>Level <span class="sort-ind"></span></th>
+          <th data-sortable>Pemilik <span class="sort-ind"></span></th>
+          <th data-sortable class="text-center">Status <span class="sort-ind"></span></th>
+        </tr>
+      </thead>
+      <tbody id="resellerTableBody">
+        <% resellers.forEach(r => { %>
+        <tr>
+          <td class="fw-semibold"><%= r.kode %></td>
+          <td><%= r.nama %></td>
+          <td class="text-end font-monospace"><%= (r.saldo || 0).toLocaleString('id-ID') %></td>
+          <td class="small text-muted"><%= r.alamat || '-' %></td>
+          <td><span class="badge bg-light text-dark border"><%= r.kode_level || '-' %></span></td>
+          <td><%= r.nama_pemilik || '-' %></td>
+          <td class="text-center">
+            <% if (r.aktif) { %>
+              <span class="badge bg-success-subtle text-success border border-success-subtle">Aktif</span>
+            <% } else { %>
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Nonaktif</span>
+            <% } %>
+          </td>
+        </tr>
+        <% }) %>
+        <% if (resellers.length === 0) { %>
+            <tr><td colspan="7" class="text-center py-4 text-muted">Tidak ada data reseller.</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <% if (totalPages > 1) { %>
+    <nav class="d-flex justify-content-center mt-4">
+      <ul class="pagination">
+        <% 
+          // Helper untuk membuat URL pagination dengan filter yang ada
+          function buildPageUrl(p) {
+            const params = new URLSearchParams(filters);
+            params.set('page', p);
+            return '?' + params.toString();
+          }
+        %>
+        
+        <li class="page-item <%= page <= 1 ? 'disabled' : '' %>">
+          <a class="page-link" href="<%= buildPageUrl(page - 1) %>">«</a>
+        </li>
+        
+        <li class="page-item disabled">
+          <span class="page-link">Halaman <%= page %> dari <%= totalPages %></span>
+        </li>
+
+        <li class="page-item <%= page >= totalPages ? 'disabled' : '' %>">
+          <a class="page-link" href="<%= buildPageUrl(page + 1) %>">»</a>
+        </li>
+      </ul>
+    </nav>
+  <% } %>
+</div>

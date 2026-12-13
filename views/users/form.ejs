@@ -1,0 +1,58 @@
+<!-- d:\Kerja\trx-monitor\views\users\form.ejs -->
+<% layout('layout') -%>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="modern-card p-4 mb-4">
+            <div class="d-flex align-items-center mb-4 border-bottom pb-3">
+                <a href="/users" class="btn btn-outline-secondary btn-sm me-3"><i class="bi bi-arrow-left"></i></a>
+                <h4 class="fw-bold m-0"><%= title %></h4>
+            </div>
+
+            <form action="/users/save" method="POST" autocomplete="off">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <% if (userData) { %>
+                    <input type="hidden" name="id" value="<%= userData.id %>">
+                <% } %>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Username</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                        <input type="text" name="username" class="form-control" value="<%= userData ? userData.username : '' %>" <%= userData ? 'readonly' : 'required' %> placeholder="Username login">
+                    </div>
+                    <% if (userData) { %> <div class="form-text text-muted"><i class="bi bi-info-circle"></i> Username tidak dapat diubah.</div> <% } %>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Nama Lengkap</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-card-text"></i></span>
+                        <input type="text" name="full_name" class="form-control" value="<%= userData ? userData.full_name : '' %>" required placeholder="Nama lengkap pengguna">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Role / Hak Akses</label>
+                    <select name="role" class="form-select">
+                        <option value="user" <%= (userData && userData.role === 'user') ? 'selected' : '' %>>User Biasa</option>
+                        <option value="admin" <%= (userData && userData.role === 'admin') ? 'selected' : '' %>>Administrator</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Password <%= userData ? '(Opsional)' : '' %></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
+                        <input type="password" name="password" class="form-control" <%= userData ? '' : 'required' %> placeholder="<%= userData ? 'Isi hanya jika ingin mengubah password' : 'Password baru' %>" autocomplete="new-password">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="/users" class="btn btn-light border">Batal</a>
+                    <button type="submit" class="btn btn-primary px-4"><i class="bi bi-save me-1"></i> Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

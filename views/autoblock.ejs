@@ -1,0 +1,178 @@
+<% layout('layout') -%>
+
+
+<div class="modern-card p-3 p-md-4 mb-4 mt-4">
+  <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 gap-3">
+    <h4 class="fw-semibold mb-0"><i class="bi bi-ban me-2"></i> Auto Block Settings</h4>
+    <div class="card p-2 px-3 border-0 shadow-sm d-inline-flex align-items-center bg-light-subtle">
+      <span class="me-2 fw-semibold">Status Auto Block:</span>
+      <label class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="toggleAutoBlock" <% if (autoblock_enabled) { %> checked <% } %>>
+        <span class="ms-2 fw-bold text-<%= autoblock_enabled ? 'success' : 'danger' %>"><%= autoblock_enabled ? "ON" : "OFF" %></span>
+      </label>
+    </div>
+  </div>
+  <div class="row g-4">
+    <!-- BLOCKED (kiri) -->
+    <div class="col-lg-6">
+      <div class="card shadow-sm border-0 rounded-3 h-100">
+        <div class="card-header fw-bold bg-white border-bottom d-flex align-items-center gap-2">
+          <i class="bi bi-ban text-danger"></i> Blocked Resellers Hari Ini
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table modern-table table-sm table-hover mb-0 align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Kode</th>
+                  <th>Tujuan</th>
+                  <th>Total</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="blockedResellerTable">
+                <% if (blockedResellers.length === 0) { %>
+                  <tr>
+                    <td colspan="4" class="text-center text-muted py-3">
+                      Tidak ada reseller yang diblok hari ini.
+                    </td>
+                  </tr>
+                <% } %>
+                <% blockedResellers.forEach(function(r){ %>
+                  <tr id="reseller-<%= r.kode_reseller %>">
+                    <td><span class="badge bg-danger-subtle text-danger fw-semibold"><%= r.kode_reseller %></span></td>
+                    <td><%= r.tujuan %></td>
+                    <td><span class="badge bg-primary-subtle text-primary fw-semibold"><%= r.total %></span></td>
+                    <td>
+                      <button class="btn btn-sm btn-outline-warning unblock-reseller-btn" data-kode="<%= r.kode_reseller %>"><i class="bi bi-unlock"></i> Unblock</button>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- WHITELIST (kanan) -->
+    <div class="col-lg-6">
+      <div class="card p-3 shadow-sm h-100">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <i class="bi bi-shield-check text-success"></i>
+          <h5 class="mb-0">Whitelist Reseller</h5>
+        </div>
+        <p class="text-muted mb-3">Reseller di daftar ini tidak akan terkena Auto Block.</p>
+        <!-- FORM -->
+        <form id="addForm" class="d-flex gap-2 mb-3 flex-wrap">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="text" class="form-control flex-grow-1" placeholder="Kode Reseller" name="kode_reseller" autocomplete="off">
+          <button class="btn btn-primary px-4"><i class="bi bi-plus-circle me-1"></i>Tambah</button>
+        </form>
+        <!-- TABLE -->
+        <div class="table-responsive">
+          <table class="table table-bordered align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Kode Reseller</th>
+                <th width="90">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% if (whitelist.length === 0) { %>
+                <tr>
+                  <td colspan="2" class="text-center text-muted py-3">
+                    Whitelist masih kosong.
+                  </td>
+                </tr>
+              <% } %>
+              <% whitelist.forEach(w => { %>
+              <tr>
+                <td><span class="badge bg-success-subtle text-success fw-semibold"><%= w.kode_reseller %></span></td>
+                <td>
+                  <button class="btn btn-outline-danger btn-sm del" data-kode="<%= w.kode_reseller %>"><i class="bi bi-trash"></i> Hapus</button>
+                </td>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div> <!-- row -->
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+<script nonce="<%= cspNonce %>">
+  const csrfToken = '<%= csrfToken %>';
+
+  // TOGGLE
+  document.getElementById("toggleAutoBlock").addEventListener("change", async (e) => {
+    await axios.post("/autoblock/toggle",
+      new URLSearchParams({ enabled: e.target.checked ? 1 : 0 }),
+      { headers: { 'X-CSRF-Token': csrfToken } }
+    );
+    location.reload();
+  });
+
+  // TAMBAH WHITELIST
+  document.getElementById("addForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const kode = e.target.kode_reseller.value.trim();
+    if (!kode) return;
+
+    await axios.post("/autoblock/whitelist/add",
+      new URLSearchParams({ kode_reseller: kode }),
+      { headers: { 'X-CSRF-Token': csrfToken } }
+    );
+    location.reload();
+  });
+
+  // HAPUS WHITELIST
+  document.querySelectorAll(".del").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      await axios.post("/autoblock/whitelist/delete",
+        new URLSearchParams({ kode_reseller: btn.dataset.kode }),
+        { headers: { 'X-CSRF-Token': csrfToken } }
+      );
+      location.reload();
+    });
+  });
+
+  // UNBLOCK RESELLER
+  document.querySelectorAll(".unblock-reseller-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      unblockReseller(btn);
+    });
+  });
+
+async function unblockReseller(button) {
+  const kode = button.dataset.kode;
+  if (!confirm("Yakin ingin unblock reseller " + kode + "?")) return;
+
+  button.disabled = true;
+  button.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading...`;
+
+  try {
+    const response = await axios.post("/autoblock/unblock",
+      new URLSearchParams({ kode_reseller: kode }),
+      { headers: { 'X-CSRF-Token': csrfToken } }
+    );
+
+    if (response.data.ok) {
+      alert(response.data.message || `Reseller ${kode} berhasil di-unblock.`);
+      // Hapus baris dari tabel
+      document.getElementById(`reseller-${kode}`).remove();
+    } else {
+      alert("Gagal: " + response.data.message);
+      button.disabled = false;
+      button.innerText = "Unblock";
+    }
+  } catch (error) {
+    const errorMessage = error.response ? error.response.data.message : error.message;
+    alert("Error: " + errorMessage);
+    button.disabled = false;
+    button.innerText = "Unblock";
+  }
+}
+</script>

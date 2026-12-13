@@ -1,0 +1,53 @@
+<% layout('layout') -%>
+
+<div class="modern-card p-3 p-md-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold m-0"><i class="bi bi-clock-history me-2"></i> Activity Logs</h4>
+            <p class="text-muted small m-0 mt-1">Riwayat aktivitas pengguna dalam aplikasi.</p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table modern-table table-bordered table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Waktu</th>
+                    <th>User</th>
+                    <th>Method</th>
+                    <th>URL</th>
+                    <th>IP</th>
+                    <th>User Agent</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% logs.forEach(log => { %>
+                <tr>
+                    <td style="white-space: nowrap;"><%= new Date(log.created_at.endsWith('Z') ? log.created_at : log.created_at + 'Z').toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) %></td>
+                    <td>
+                        <div class="fw-semibold"><%= log.username %></div>
+                    </td>
+                    <td><span class="badge bg-secondary"><%= log.method %></span></td>
+                    <td class="text-break" style="max-width: 300px;"><%= log.url %></td>
+                    <td><%= log.ip %></td>
+                    <td class="small text-muted text-truncate" style="max-width: 200px;" title="<%= log.user_agent %>"><%= log.user_agent %></td>
+                </tr>
+                <% }) %>
+                <% if (logs.length === 0) { %>
+                    <tr><td colspan="6" class="text-center py-4 text-muted">Belum ada log aktivitas.</td></tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <% if (totalPages > 1) { %>
+        <nav class="d-flex justify-content-center mt-4">
+            <ul class="pagination">
+                <li class="page-item <%= page <= 1 ? 'disabled' : '' %>"><a class="page-link" href="?page=<%= page - 1 %>">«</a></li>
+                <li class="page-item disabled"><span class="page-link">Halaman <%= page %> dari <%= totalPages %></span></li>
+                <li class="page-item <%= page >= totalPages ? 'disabled' : '' %>"><a class="page-link" href="?page=<%= page + 1 %>">»</a></li>
+            </ul>
+        </nav>
+    <% } %>
+</div>

@@ -1,0 +1,39 @@
+<% layout('layout') -%>
+
+<div class="modern-card no-hover p-3 p-md-4 mb-4">
+        <h4 class="fw-semibold mb-4"><i class="bi bi-chat-dots me-2"></i> Log Telegram</h4>
+        <div class="table-responsive">
+            <table class="table modern-table table-bordered align-middle sortable-table">
+                <thead class="table-light">
+                    <tr>
+                        <th data-sortable width="60">ID <span class="sort-ind"></span></th>
+                        <th data-sortable width="180">Waktu <span class="sort-ind"></span></th>
+                        <th data-sortable>Pesan <span class="sort-ind"></span></th>
+                        <th data-sortable width="300">Response <span class="sort-ind"></span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (rows.length === 0) { %>
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">
+                                Belum ada log telegram
+                            </td>
+                        </tr>
+                    <% } %>
+                    <% rows.forEach(log => { %>
+                        <tr>
+                            <td><%= log.id %></td>
+                            <td><%= toWIB(log.created_at) %></td>
+                            <td class="text-mono-wrap">
+                                <%= log.message %>
+                            </td>
+                            <td class="text-mono-wrap fs-7">
+                                <%= log.response %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

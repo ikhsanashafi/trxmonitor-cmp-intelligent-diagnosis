@@ -1,0 +1,57 @@
+<% layout('layout') -%>
+
+<div class="modern-card p-3 p-md-4 mb-4">
+    <h4 class="fw-semibold mb-4"><i class="bi bi-gear me-2"></i> Configuration</h4>
+    <form action="/config/save" method="post" class="needs-validation modern-filter" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <!-- Telegram -->
+      <div class="mb-3">
+        <label class="form-label">Telegram Bot Token</label>
+        <input class="form-control" name="bot_token" placeholder="Bot token (leave empty to keep current)" />
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Telegram Chat ID</label>
+        <input class="form-control" name="chat_id" placeholder="Chat ID (leave empty to keep current)" />
+      </div>
+      <hr class="my-4"/>
+      <h6 class="fw-semibold text-muted mb-3">SQL Server Connection</h6>
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label class="form-label">Host</label>
+          <input class="form-control" name="sql_host" placeholder="hostname or ip" required />
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label">Database</label>
+          <input class="form-control" name="sql_database" required />
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label">User</label>
+          <input class="form-control" name="sql_user" required />
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label">Password</label>
+          <input class="form-control" name="sql_password" type="password" required />
+        </div>
+      </div>
+      <hr class="my-4"/>
+      <h6 class="fw-semibold text-muted mb-3">Notification Settings</h6>
+      <div class="row">
+        <div class="col-md-4 mb-3">
+          <label class="form-label">Notif delay minutes</label>
+          <input class="form-control" name="notif_delay_minutes" placeholder="Default 5" />
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label">Notif repeat seconds</label>
+          <input class="form-control" name="notif_repeat_seconds" placeholder="Default 60" />
+        </div>
+        <div class="col-md-4 mb-3">
+          <label class="form-label">Block threshold</label>
+          <input class="form-control" name="block_threshold" placeholder="Default 3" />
+        </div>
+      </div>
+      <div class="d-flex justify-content-end mt-4">
+        <button class="btn btn-primary px-4"><i class="bi bi-save"></i> Save</button>
+      </div>
+    </form>
+  </div>
+</div>

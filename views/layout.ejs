@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Otomax Monitor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
+  <style>
+    /* Modern Table & Filter Styles */
+    .modern-table {
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+      background: #fff;
+    }
+
+    .modern-table th {
+      font-weight: 700;
+      background: #f5f7fb;
+      border-bottom: 2px solid #e5e5e5;
+      color: #23233a;
+      padding: 0.85rem 0.5rem;
+    }
+
+    .modern-table td {
+      padding: 0.7rem 0.5rem;
+      font-size: 15px;
+    }
+
+    .modern-table tbody tr {
+      transition: none;
+    }
+
+    .modern-table tbody tr:hover {
+      background: none !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    .modern-table .badge {
+      font-size: 1rem;
+      padding: 6px 14px;
+      border-radius: 1rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .modern-table .badge.bg-warning::before {
+      content: "\f071";
+      font-family: "Bootstrap-icons";
+      font-size: 1.1em;
+      margin-right: 4px;
+    }
+
+    .modern-table .badge.bg-danger::before {
+      content: "\f622";
+      font-family: "Bootstrap-icons";
+      font-size: 1.1em;
+      margin-right: 4px;
+    }
+
+    .modern-table .badge.bg-success::before {
+      content: "\f633";
+      font-family: "Bootstrap-icons";
+      font-size: 1.1em;
+      margin-right: 4px;
+    }
+
+    /* Filter Form */
+    .modern-filter .form-control {
+      border-radius: 1.5rem;
+      font-size: 15px;
+      padding-left: 2.2rem;
+    }
+
+    .modern-filter .form-control:focus {
+      box-shadow: 0 0 0 2px rgba(0, 97, 242, 0.15);
+      border-color: #0061f2;
+    }
+
+    .modern-filter .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #0061f2;
+      font-size: 1.1em;
+      pointer-events: none;
+    }
+
+    .modern-filter .btn {
+      border-radius: 1.5rem;
+      font-size: 15px;
+      padding: 6px 18px;
+    }
+
+    /* Pagination */
+    .modern-pagination {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 1rem;
+    }
+
+    .modern-pagination .btn {
+      border-radius: 1.5rem;
+      font-size: 15px;
+      padding: 6px 18px;
+    }
+
+    /* Dashboard Styles (from index.ejs) */
+    .dashboard-status-icon {
+      transition: color .2s, transform .2s;
+    }
+
+    .dashboard-status-icon:hover {
+      color: #fc5c7d !important;
+      transform: scale(1.15);
+    }
+
+    .dashboard-badge {
+      cursor: pointer;
+      transition: box-shadow .2s, transform .2s;
+    }
+
+    .dashboard-badge:hover {
+      box-shadow: 0 2px 8px rgba(44, 44, 80, 0.18);
+      transform: scale(1.08);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f8f9fe;
+      /* Dominan Putih Premium */
+      color: #344767;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 250px;
+      height: 100vh;
+      /* Fallback */
+      height: 100dvh;
+      /* Fix untuk browser mobile agar footer tidak tertutup */
+      background: #ffffff;
+      /* Sidebar Putih */
+      color: #67748e;
+      padding-top: 0;
+      z-index: 1050;
+      transition: left 0.3s, box-shadow 0.3s;
+      box-shadow: 0 0 2rem 0 rgba(136, 152, 170, 0.15);
+      /* Soft Shadow */
+      border-right: none;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Custom Scrollbar for Sidebar */
+    .sidebar .sidebar-nav-scroll {
+      scrollbar-width: none;
+      /* Firefox */
+      -ms-overflow-style: none;
+      /* IE 10+ */
+    }
+
+    .sidebar .sidebar-nav-scroll::-webkit-scrollbar {
+      display: none;
+      /* Chrome, Safari, Opera */
+    }
+
+    .sidebar.collapsed {
+      left: -250px;
+    }
+
+    .sidebar .sidebar-header {
+      padding: 2rem 1.2rem 1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1px solid #f0f2f5;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .sidebar .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #0061f2;
+      /* Solid Blue */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .sidebar .user-info {
+      flex: 1;
+    }
+
+    .sidebar .user-info .name {
+      font-weight: 600;
+      font-size: 1.1rem;
+      margin-bottom: 2px;
+      color: #344767;
+    }
+
+    .sidebar .user-info .role {
+      font-size: .92rem;
+      color: #8392ab;
+    }
+
+    .sidebar .sidebar-close {
+      background: none;
+      border: none;
+      color: #344767;
+      font-size: 1.5rem;
+      margin-left: auto;
+      opacity: 0.7;
+      transition: opacity .2s;
+    }
+
+    .sidebar .sidebar-close:hover {
+      opacity: 1;
+    }
+
+    .sidebar .sidebar-nav-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-top: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .sidebar .nav-section {
+      font-size: .85rem;
+      color: #8392ab;
+      font-weight: 600;
+      letter-spacing: 1px;
+      margin: 1.2rem 1.2rem 0.2rem 1.2rem;
+      text-transform: uppercase;
+    }
+
+    .sidebar a {
+      color: #67748e;
+      text-decoration: none;
+      padding: .7rem 1.2rem;
+      display: flex;
+      align-items: center;
+      font-size: 1.01rem;
+      border-radius: .5rem;
+      margin: 0 .7rem;
+      transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+      gap: 10px;
+      position: relative;
+      border-left: 3px solid transparent;
+    }
+
+    .sidebar a.active,
+    .sidebar a:hover {
+      background: #fff;
+      color: #344767;
+      font-weight: 600;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+      border-left: 3px solid #e32d48;
+      /* Aksen Merah */
+    }
+
+    .sidebar a.active i {
+      color: #e32d48;
+      /* Ikon Merah */
+    }
+
+    .sidebar .bi {
+      font-size: 1.25em;
+    }
+
+    .sidebar .sidebar-footer {
+      padding: 1.2rem 1.2rem 1.5rem 1.2rem;
+      border-top: 1px solid #f0f2f5;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-shrink: 0;
+    }
+
+    .sidebar .sidebar-footer .dropdown {
+      flex: 1;
+    }
+
+    .sidebar .sidebar-footer .dropdown-toggle {
+      color: #344767;
+      background: none;
+      border: none;
+      font-size: 1.1rem;
+      font-weight: 600;
+      padding: 0;
+    }
+
+    .sidebar .sidebar-footer .dropdown-menu {
+      background: #fff;
+      color: #344767;
+      border-radius: .5rem;
+      min-width: 160px;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+      border: none;
+    }
+
+    .sidebar .sidebar-footer .dropdown-item {
+      color: #344767;
+      font-size: .98rem;
+      padding: .6rem 1.2rem;
+      border-radius: .4rem;
+      transition: background .15s;
+    }
+
+    .sidebar .sidebar-footer .dropdown-item:hover {
+      background: #f8f9fa;
+    }
+
+    .main-panel {
+      margin-left: 250px;
+      padding: 2.2rem 2.2rem 1.5rem 2.2rem;
+      transition: margin-left 0.3s;
+      min-height: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (max-width: 991.98px) {
+      .sidebar {
+        left: -250px;
+      }
+
+      .sidebar.show {
+        left: 0;
+        box-shadow: 0 0 32px rgba(0, 0, 0, 0.1);
+      }
+
+      .main-panel {
+        margin-left: 0;
+        padding: 1.2rem 0.7rem 1.2rem 0.7rem;
+      }
+
+      .sidebar-backdrop {
+        display: block;
+      }
+    }
+
+    .sidebar-backdrop {
+      transition: background 0.3s;
+    }
+
+    .navbar {
+      background: #fff;
+      border-bottom: none;
+      padding: .85rem 2.2rem;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 15px rgba(0, 0, 0, 0.03);
+    }
+
+    .navbar .btn-menu {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 1.7rem;
+      color: #333;
+      margin-right: 1.2rem;
+    }
+
+    .navbar .navbar-user {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+
+    .navbar .navbar-user .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #0061f2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .navbar .navbar-user .name {
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: #23233a;
+    }
+
+    .navbar .btn-theme {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      margin-left: 1.2rem;
+      color: #344767;
+      transition: color .2s;
+    }
+
+    .navbar .btn-theme:hover {
+      color: #e32d48;
+    }
+
+    @media (max-width: 991.98px) {
+      .navbar {
+        padding: .85rem 1rem;
+      }
+
+      .navbar .btn-menu {
+        display: inline-block;
+      }
+    }
+
+    .card,
+    .modern-card {
+      border: none;
+      border-radius: 1rem;
+      box-shadow: 0 5px 20px rgba(0, 0, 0, 0.03);
+      background: #fff;
+    }
+
+    .modern-card {
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+    }
+
+    .chart-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #333;
+    }
+
+    .table td,
+    .table th {
+      vertical-align: middle;
+      font-size: 15px;
+    }
+
+    .table th {
+      position: relative;
+    }
+
+    .sort-ind {
+      float: right;
+      font-size: 12px;
+      opacity: .6;
+      margin-left: 4px;
+    }
+
+    .status-pill {
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .status-pending {
+      background: #ffc107;
+    }
+
+    .status-success {
+      background: #28a745;
+    }
+
+    .status-failed {
+      background: #dc3545;
+    }
+
+    .status-other {
+      background: #6c757d;
+    }
+
+    footer {
+      margin-top: 2rem;
+      padding: 1rem 0;
+      text-align: center;
+      font-size: .95rem;
+      color: #666;
+      flex-shrink: 0;
+    }
+
+    /* Dark Mode Styles */
+    body.dark {
+      background: #1a1a2e;
+      color: #e0e0e0;
+    }
+
+    body.dark .sidebar {
+      background: #1e1e2d;
+      color: #cfd2da;
+      box-shadow: 2px 0 24px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    body.dark .sidebar .sidebar-header,
+    body.dark .sidebar .sidebar-footer {
+      background: #1e1e2d;
+      border-color: rgba(255, 255, 255, 0.05);
+    }
+
+    body.dark .sidebar .user-info .name {
+      color: #fff;
+    }
+
+    body.dark .sidebar a.active {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border-left-color: #e32d48;
+    }
+
+    body.dark .sidebar .sidebar-footer .dropdown-menu {
+      background: #23233a;
+      color: #fff;
+    }
+
+    body.dark .sidebar .sidebar-footer .dropdown-item {
+      color: #fff;
+    }
+
+    body.dark .sidebar .sidebar-footer .dropdown-item:hover {
+      background: #2d2d4d;
+    }
+
+    body.dark .sidebar .sidebar-close {
+      color: #fff;
+    }
+
+    body.dark .navbar .btn-menu {
+      color: #fff;
+    }
+
+    body.dark .navbar .btn-theme {
+      color: #fff;
+    }
+
+    body.dark .navbar {
+      background: #1e1e2f;
+      border-bottom-color: #333;
+      color: #fff;
+      box-shadow: 0 2px 12px 0 rgba(44, 44, 80, 0.10);
+    }
+
+    body.dark .navbar .navbar-user .name {
+      color: #fff;
+    }
+
+    body.dark .card,
+    body.dark .modern-card {
+      background: #23233a;
+      color: #e0e0e0;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+    }
+
+    body.dark .chart-title {
+      color: #e0e0e0;
+    }
+
+    body.dark .text-muted {
+      color: #e0e0e0 !important;
+    }
+
+    body.dark footer {
+      color: #e0e0e0;
+    }
+
+    body.dark .table {
+      color: #e0e0e0;
+      --bs-table-border-color: #444;
+      --bs-table-bg: #23233a;
+      --bs-table-hover-bg: rgba(255, 255, 255, 0.075);
+    }
+
+    body.dark .table-striped>tbody>tr:nth-of-type(odd)>* {
+      --bs-table-accent-bg: rgba(255, 255, 255, 0.05);
+    }
+
+    body.dark .form-control {
+      background-color: #2a2a3e;
+      color: #fff;
+      border-color: #444;
+    }
+
+    body.dark .form-control::placeholder {
+      color: #888;
+    }
+
+    body.dark .btn-secondary {
+      --bs-btn-bg: #444;
+      --bs-btn-border-color: #555;
+      --bs-btn-hover-bg: #555;
+    }
+
+    body.dark .table-light {
+      --bs-table-bg: #2a2a3e;
+      --bs-table-color: #e0e0e0;
+      --bs-table-border-color: #444;
+    }
+
+    /* --- Global Styles (Buttons & Inputs) --- */
+    .btn-primary {
+      background: #0061f2;
+      border: none;
+      border-radius: 0.5rem;
+      padding: 0.5rem 1rem;
+      font-weight: 600;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 97, 242, 0.3);
+      background: #0050c8;
+    }
+
+    .form-control {
+      border-radius: 0.5rem;
+      border: 1px solid #e5e5e5;
+      background-color: #f8f9fa;
+    }
+
+    .form-control:focus {
+      box-shadow: 0 0 0 3px rgba(0, 97, 242, 0.15);
+      border-color: #0061f2;
+      background-color: #fff;
+    }
+
+    /* --- Login Page Styles --- */
+    body.login-page {
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.login-page .sidebar,
+    body.login-page .navbar,
+    body.login-page footer,
+    body.login-page .sidebar-backdrop {
+      display: none !important;
+    }
+
+    body.login-page .main-panel {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    body.login-page main {
+      margin: 0 !important;
+      flex: 0 0 auto !important;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 2.5rem;
+      border-radius: 1rem;
+      box-shadow: 0 10px 25px rgba(44, 44, 80, 0.1);
+      background: white;
+      border: none;
+    }
+
+    .brand-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #0061f2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      color: white;
+      margin: 0 auto 1.5rem auto;
+      box-shadow: 0 4px 15px rgba(0, 97, 242, 0.3);
+    }
+
+    .login-title {
+      font-weight: 700;
+      color: #23233a;
+      margin-bottom: 0.5rem;
+    }
+
+    .login-subtitle {
+      color: #888;
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+  </style>
+</head>
+
+<body class="<%= (typeof title !== 'undefined' && title === 'Login - TRX Monitor') ? 'login-page' : '' %>">
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebarNav">
+    <div class="sidebar-header">
+      <div class="avatar" style="background: transparent; box-shadow: none;"><img src="/logo.png" alt="Logo"
+          style="width: 100%; height: 100%; object-fit: contain;"></div>
+      <div class="user-info">
+        <div class="name">Otomax Monitor</div>
+        <div class="role">Dashboard</div>
+      </div>
+      <button class="sidebar-close d-lg-none" id="sidebarCloseBtn" aria-label="Tutup Sidebar"><i
+          class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="sidebar-nav-scroll">
+      <nav>
+        <div class="nav-section">Main</div>
+        <a href="/" class="<%= (typeof page !== 'undefined' && page === 'dashboard') ? 'active' : '' %>"><i
+            class="bi bi-house"></i> Dashboard</a>
+        <a href="/monitor" class="<%= (typeof page !== 'undefined' && page === 'monitor') ? 'active' : '' %>"><i
+            class="bi bi-display"></i> Monitor Transaksi</a>
+        <a href="/monitor/compare"
+          class="<%= (typeof page !== 'undefined' && page === 'monitor-compare') ? 'active' : '' %>"><i
+            class="bi bi-recycle"></i> Compare Transaksi</a>
+        <a href="/mutasi/deposit" class="<%= (typeof page !== 'undefined' && page === 'mutasi') ? 'active' : '' %>"><i
+            class="bi bi-cash-coin"></i> Mutasi</a>
+        <div class="nav-section">Features</div>
+        <a href="/autoblock" class="<%= (typeof page !== 'undefined' && page === 'autoblock') ? 'active' : '' %>"><i
+            class="bi bi-ban"></i> Auto Block</a>
+        <a href="/modul" class="<%= (typeof page !== 'undefined' && page === 'modul') ? 'active' : '' %>"><i
+            class="bi bi-wallet2"></i> Modul</a>
+        <a href="/laporan-modul"
+          class="<%= (typeof page !== 'undefined' && page === 'laporan-modul') ? 'active' : '' %>"><i
+            class="bi bi-journal-text"></i> Laporan Modul</a>
+        <a href="/reconcile" class="<%= (typeof page !== 'undefined' && page === 'reconcile') ? 'active' : '' %>"><i
+            class="bi bi-file-earmark-spreadsheet"></i> Rekonsiliasi</a>
+        <a href="/laporan-produk"
+          class="<%= (typeof page !== 'undefined' && page === 'laporan-produk') ? 'active' : '' %>"><i
+            class="bi bi-box-seam"></i> Laporan Produk</a>
+        <a href="/fisik-harian"
+          class="<%= (typeof page !== 'undefined' && page === 'fisik-harian') ? 'active' : '' %>"><i
+            class="bi bi-receipt"></i> Fisik</a>
+        <a href="/reseller" class="<%= (typeof page !== 'undefined' && page === 'reseller') ? 'active' : '' %>"><i
+            class="bi bi-people"></i> Reseller</a>
+        <a href="/telegram-log"
+          class="<%= (typeof page !== 'undefined' && page === 'telegram-log') ? 'active' : '' %>"><i
+            class="bi bi-chat-dots"></i> Telegram Logs</a>
+        <div class="nav-section">Settings</div>
+        <% if (typeof user !=='undefined' && user && user.role==='admin' ) { %>
+          <a href="/config" class="<%= (typeof page !== 'undefined' && page === 'config') ? 'active' : '' %>"><i
+              class="bi bi-gear"></i> Config</a>
+          <a href="/users" class="<%= (typeof page !== 'undefined' && page === 'users') ? 'active' : '' %>"><i
+              class="bi bi-person-badge"></i> Users</a>
+          <a href="/activity-logs"
+            class="<%= (typeof page_name !== 'undefined' && page_name === 'activity-logs') ? 'active' : '' %>"><i
+              class="bi bi-clock-history"></i> Activity Logs</a>
+          <% } %>
+      </nav>
+    </div>
+    <div class="sidebar-footer d-flex">
+      <div class="avatar" style="width:32px;height:32px;font-size:1.1rem;"><i class="bi bi-person-circle"></i></div>
+      <div class="dropdown">
+        <button class="dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+          <%= (typeof user !=='undefined' && user) ? user.username : 'Admin' %>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+          <li><a class="dropdown-item" href="/users/change-password">Ganti Password</a></li>
+          <li>
+            <hr class="dropdown-divider">
+          </li>
+          <li><a class="dropdown-item" href="/auth/logout">Logout</a></li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"
+    style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:1040;background:rgba(30,30,47,0.4);">
+  </div>
+
+  <!-- Main Panel -->
+  <div class="main-panel">
+    <!-- Navbar -->
+    <nav class="navbar">
+      <button class="btn-menu" id="btnMenu" aria-label="Menu"><i class="bi bi-list"></i></button>
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <strong class="fs-5 ls-1">Dashboard</strong>
+        <% if (typeof isDemoMode !== 'undefined' && isDemoMode) { %>
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 fw-semibold" style="font-size: 0.82rem;"><i class="bi bi-stars me-1"></i> Demo Portfolio Mode</span>
+        <% } %>
+      </div>
+      <div class="navbar-user">
+        <div class="dropdown">
+          <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" id="navbarDropdown"
+            data-bs-toggle="dropdown" aria-expanded="false" style="color: inherit;">
+            <div class="avatar"><i class="bi bi-person-circle"></i></div>
+            <span class="name d-none d-md-inline ms-2">
+              <%= (typeof user !=='undefined' && user) ? user.full_name : 'Admin' %>
+            </span>
+          </a>
+          <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="navbarDropdown">
+            <li><a class="dropdown-item" href="/users/change-password">Ganti Password</a></li>
+            <li>
+              <hr class="dropdown-divider">
+            </li>
+            <li><a class="dropdown-item" href="/auth/logout">Logout</a></li>
+          </ul>
+        </div>
+        <button class="btn-theme ms-2" id="toggleTheme" title="Toggle dark mode">🌙</button>
+      </div>
+
+    </nav>
+    <main class="mt-3" style="flex:1 1 auto;">
+      <%- body %>
+    </main>
+    <footer>
+      © <span id="footerYear"></span> Otomax Monitor | Developed by ~imr
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+    nonce="<%= cspNonce %>"></script>
+  <script nonce="<%= cspNonce %>">
+    // Sidebar responsive & interaktif
+    const sidebar = document.getElementById('sidebarNav');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    const btnMenu = document.getElementById('btnMenu');
+    const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+    function openSidebar() {
+      sidebar.classList.add('show');
+      sidebarBackdrop.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+    }
+    function closeSidebar() {
+      sidebar.classList.remove('show');
+      sidebarBackdrop.style.display = 'none';
+      document.body.style.overflow = '';
+    }
+    btnMenu && btnMenu.addEventListener('click', openSidebar);
+    sidebarBackdrop && sidebarBackdrop.addEventListener('click', closeSidebar);
+    sidebarCloseBtn && sidebarCloseBtn.addEventListener('click', closeSidebar);
+    // Tutup sidebar jika resize ke desktop
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 992) closeSidebar();
+    });
+
+    // Dark mode dengan localStorage persistence
+    const btn = document.getElementById('toggleTheme');
+    function initDarkMode() {
+      const isDarkMode = localStorage.getItem('darkMode') === 'true';
+      if (isDarkMode) {
+        document.body.classList.add('dark');
+        btn.textContent = '☀️';
+      } else {
+        document.body.classList.remove('dark');
+        btn.textContent = '🌙';
+      }
+    }
+    initDarkMode();
+    btn.addEventListener('click', () => {
+      const isDark = document.body.classList.toggle('dark');
+      btn.textContent = isDark ? '☀️' : '🌙';
+      localStorage.setItem('darkMode', isDark);
+    });
+
+    // Table sort interaktif
+    document.addEventListener("DOMContentLoaded", () => {
+      document.querySelectorAll(".sortable-table").forEach(table => {
+        const headers = table.querySelectorAll("th[data-sortable]");
+        const tbody = table.querySelector("tbody");
+        if (!tbody) return;
+        const dir = {};
+        headers.forEach(header => {
+          const indicator = header.querySelector(".sort-ind");
+          if (!indicator) return;
+          header.style.cursor = "pointer";
+          const idx = Array.from(header.parentNode.children).indexOf(header);
+          header.addEventListener("click", () => {
+            const rows = Array.from(tbody.querySelectorAll("tr"));
+            const isNumeric = rows.length > 0 && /^[Rp. \d,.-]+$/.test(rows[0].children[idx].innerText);
+            dir[idx] = !dir[idx];
+            table.querySelectorAll(".sort-ind").forEach(i => i.textContent = "");
+            indicator.textContent = dir[idx] ? "▲" : "▼";
+            rows.sort((a, b) => {
+              let x = a.children[idx].innerText.trim();
+              let y = b.children[idx].innerText.trim();
+              if (isNumeric) {
+                const cleanX = x.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(/,/g, ".");
+                const cleanY = y.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(/,/g, ".");
+                x = parseFloat(cleanX) || 0;
+                y = parseFloat(cleanY) || 0;
+              }
+              if (x < y) return dir[idx] ? -1 : 1;
+              if (x > y) return dir[idx] ? 1 : -1;
+              return 0;
+            });
+            tbody.innerHTML = "";
+            rows.forEach(r => tbody.appendChild(r));
+          });
+        });
+      });
+    });
+  </script>
+  <script nonce="<%= cspNonce %>">
+    // Set footer year dynamically
+    document.getElementById('footerYear').textContent = new Date().getFullYear();
+  </script>
+
+</body>
+
+</html>

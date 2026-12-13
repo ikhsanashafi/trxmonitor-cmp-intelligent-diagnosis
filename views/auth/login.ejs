@@ -1,0 +1,42 @@
+<!-- d:\Kerja\trx-monitor\views\auth\login.ejs -->
+<% layout('../views/layout') -%>
+
+    <div class="login-card">
+        <div class="avatar" style="background: transparent; box-shadow: none; display: flex; justify-content: center; margin-bottom: 1rem;"><img src="/logo.png" alt="Logo" style="width: 50%; height: auto; object-fit: contain;"></div>
+        <h3 class="text-center login-title">Otomax Monitor</h3>
+        <p class="text-center login-subtitle">Silakan login untuk melanjutkan</p>
+        
+        <% if (error) { %>
+            <div class="alert alert-danger py-2" style="font-size: 0.9rem; border-radius: 0.5rem;">
+                <i class="bi bi-exclamation-circle me-2"></i><%= error %>
+            </div>
+        <% } %>
+
+        <form action="/auth/login" method="POST">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="mb-3">
+                <label class="form-label">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 0.5rem 0 0 0.5rem; border-color: #e5e5e5;"><i class="bi bi-person"></i></span>
+                    <input type="text" name="username" class="form-control border-start-0 ps-0" style="border-radius: 0 0.5rem 0.5rem 0;" placeholder="Masukkan username" autocomplete="username" required autofocus>
+                </div>
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 0.5rem 0 0 0.5rem; border-color: #e5e5e5;"><i class="bi bi-lock"></i></span>
+                    <input type="password" name="password" class="form-control border-start-0 ps-0" style="border-radius: 0 0.5rem 0.5rem 0;" placeholder="Masukkan password" autocomplete="current-password" required>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Masuk Dashboard</button>
+        </form>
+
+        <div class="mt-4 p-2 bg-light border rounded text-center small text-muted">
+            <i class="bi bi-info-circle me-1 text-primary"></i> <strong>Akun Demo Portofolio:</strong><br>
+            Username: <code class="text-dark fw-bold">admin</code> / Password: <code class="text-dark fw-bold">admin123</code>
+        </div>
+        
+        <div class="text-center mt-3">
+            <small class="text-muted">© <%= new Date().getFullYear() %> Otomax Monitor | Developed by ~imr</small>
+        </div>
+    </div>

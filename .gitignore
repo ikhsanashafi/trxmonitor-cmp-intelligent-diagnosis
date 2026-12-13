@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+config.sqlite
+config/*.sqlite
+uploads/*
+!uploads/.gitkeep
+*.log
+npm-debug.log*
+.DS_Store
+mantis-free-bootstrap-admin-template.zip

@@ -1,0 +1,360 @@
+<% layout('layout') -%>
+
+<div class="row g-4">
+  <!-- KOLOM KIRI: Filter Data Pembanding -->
+  <div class="col-lg-7">
+    <div class="modern-card p-4 mb-4 bg-light-subtle border">
+      <h5 class="fw-bold mb-3 text-secondary"><i class="bi bi-filter-circle me-2"></i> 1. Filter Data Pembanding</h5>
+      <p class="text-muted small mb-4">Filter data deposit dari sistem Otomax yang akan digunakan sebagai pembanding.</p>
+
+      <form action="/mutasi/cocokkan" method="get" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label small fw-bold text-muted">Tanggal Awal</label>
+          <input type="date" class="form-control" name="tanggal_awal" value="<%= filters.tanggal_awal || '' %>">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-bold text-muted">Tanggal Akhir</label>
+          <input type="date" class="form-control" name="tanggal_akhir" value="<%= filters.tanggal_akhir || '' %>">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-bold text-muted">Kode Reseller</label>
+          <input type="text" class="form-control" name="kode_reseller" placeholder="Semua" value="<%= filters.kode_reseller || '' %>">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-bold text-muted">Keterangan (Keyword)</label>
+          <input type="text" class="form-control" name="keterangan" placeholder="Semua" value="<%= filters.keterangan || '' %>">
+        </div>
+        <div class="col-12 text-end mt-4">
+          <a href="/mutasi/cocokkan" class="btn btn-light me-2">Reset</a>
+          <button type="submit" class="btn btn-secondary"><i class="bi bi-funnel me-1"></i> Terapkan Filter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- KOLOM KANAN: Upload Mutasi -->
+  <div class="col-lg-5">
+    <div class="modern-card p-4 mb-4 sticky-top" style="top: 20px;">
+      <h5 class="fw-bold mb-3 text-primary"><i class="bi bi-upload me-2"></i> 2. Upload Mutasi</h5>
+      <p class="text-muted small mb-4">Pilih bank dan upload file mutasi dari internet banking.</p>
+      <form action="/mutasi/cocokkan?_csrf=<%= csrfToken %>" method="post" enctype="multipart/form-data" id="uploadForm">
+        <input type="hidden" name="_csrf" value="<%= csrfToken || '' %>">
+        <!-- Hidden inputs to carry over current filters -->
+        <input type="hidden" name="kode_reseller" value="<%= filters.kode_reseller || '' %>">
+        <input type="hidden" name="tanggal_awal" value="<%= filters.tanggal_awal || '' %>">
+        <input type="hidden" name="tanggal_akhir" value="<%= filters.tanggal_akhir || '' %>">
+        <input type="hidden" name="keterangan" value="<%= filters.keterangan || '' %>">
+
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Pilih Bank</label>
+          <select class="form-select" name="bank">
+            <option value="ALL" selected>Semua Bank</option>
+            <option value="BCA">BCA</option>
+            <option value="BCA_PT">BCA PT</option>
+            <option value="BRI">BRI</option>
+            <option value="BNI" disabled>BNI (Segera Hadir)</option>
+            <option value="MANDIRI" disabled>MANDIRI (Segera Hadir)</option>
+          </select>
+        </div>
+
+        <div class="mb-4">
+          <label for="mutasiFile" class="form-label fw-semibold">File Mutasi</label>
+          <input type="file" class="form-control" id="mutasiFile" name="mutasiFile" accept=".csv, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" required multiple <%= !csrfToken ? 'disabled' : '' %> title="Anda bisa memilih lebih dari satu file">
+        </div>
+
+        <% if (!csrfToken) { %>
+          <div class="alert alert-danger small">Session habis. Reload halaman.</div>
+        <% } %>
+
+        <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" <%= !csrfToken ? 'disabled' : '' %>>
+          <i class="bi bi-arrow-repeat me-2"></i> Proses Pencocokan
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- HASIL PENCOCOKAN -->
+<div class="row justify-content-center mt-4">
+  <div class="col-12">
+    <% if (error) { %>
+      <div class="alert alert-danger animate__animated animate__fadeIn"><i class="bi bi-exclamation-triangle-fill me-2"></i> <%= error %></div>
+    <% } %>
+    <% if (results) { %>
+      <div class="modern-card p-4 mb-4 animate__animated animate__fadeInUp">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <h4 class="fw-bold m-0"><i class="bi bi-check2-circle me-2"></i> 3. Hasil Gabungan</h4>
+          <div>
+            <% 
+              const matchedCount = results.filter(r => r.source === 'matched').length;
+              const bankOnlyCount = results.filter(r => r.source === 'bank_only').length;
+              const dbOnlyCount = results.filter(r => r.source === 'db_only').length;
+            %>
+            <span class="badge bg-success me-2 fs-6">Cocok: <%= matchedCount %></span>
+            <span class="badge bg-warning text-dark fs-6">Bank Saja: <%= bankOnlyCount %></span>
+            <span class="badge bg-info text-dark fs-6">DB Saja: <%= dbOnlyCount %></span>
+            <% if (results.length > 0) { %>
+              <button id="btnExportExcel" class="btn btn-success btn-sm ms-2"><i class="bi bi-file-earmark-excel me-1"></i> Export Excel</button>
+            <% } %>
+          </div>
+        </div>
+
+        <% if (results.length === 0) { %>
+          <div class="alert alert-warning"><i class="bi bi-info-circle me-2"></i> File berhasil dibaca, namun tidak ada baris transaksi yang ditemukan. Periksa format file.</div>
+        <% } else { %>
+          <div class="table-responsive">
+            <!-- Filter untuk tabel hasil -->
+            <div class="row g-2 mb-3 modern-filter align-items-center">
+              <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                  <input type="text" id="filterBankKet" class="form-control border-start-0 ps-0" placeholder="Cari Keterangan Mutasi...">
+                </div>
+              </div>
+              <div class="col-md-3"><input type="text" id="filterBankJml" class="form-control form-control-sm" placeholder="Filter Jumlah..."></div>
+              <div class="col-md-2">
+                <select id="filterBankTipe" class="form-select form-select-sm">
+                  <option value="">Semua Tipe</option>
+                  <option value="cr">CR (Masuk)</option>
+                  <option value="db">DB (Keluar)</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <button id="resetTableFilter" class="btn btn-sm btn-outline-secondary w-100"><i class="bi bi-arrow-counterclockwise me-1"></i> Reset</button>
+              </div>
+            </div>
+            <div class="text-muted small mb-2 px-1"><i class="bi bi-info-circle me-1"></i> Catatan: <strong>CR</strong> = Kredit (Uang Masuk), <strong>DB</strong> = Debit (Uang Keluar)</div>
+
+            <table class="table modern-table table-bordered table-hover align-middle" id="resultsTable">
+              <thead class="table-light sortable-table">
+                <tr>
+                  <th colspan="4" class="text-center bg-primary-subtle">Data Mutasi Bank (File)</th>
+                  <th colspan="4" class="text-center bg-secondary-subtle">Data Deposit (Otomax)</th>
+                </tr>
+                <tr class="table-light" style="font-size: 0.85rem;">
+                  <th data-sortable width="10%">Tanggal <span class="sort-ind"></span></th>
+                  <th data-sortable width="20%">Keterangan <span class="sort-ind"></span></th>
+                  <th data-sortable width="10%" class="text-end">Jumlah <span class="sort-ind"></span></th>
+                  <th data-sortable width="5%" class="text-center">Tipe <span class="sort-ind"></span></th>
+                  <th data-sortable width="10%">Tanggal <span class="sort-ind"></span></th>
+                  <th data-sortable width="10%">Reseller <span class="sort-ind"></span></th>
+                  <th data-sortable width="20%">Keterangan <span class="sort-ind"></span></th>
+                  <th data-sortable width="10%" class="text-end">Jumlah <span class="sort-ind"></span></th>
+                </tr>
+              </thead>
+              <tbody id="resultsBody">
+                <% results.forEach(function(row) { %>
+                  <% if (row.source === 'matched') { %> <tr class="table-success-subtle" data-source="matched">
+                      <td><%= row.bank.tanggal %></td>
+                      <td class="small"><%= row.bank.keterangan %></td>
+                      <td class="text-end fw-bold"><%= new Intl.NumberFormat('id-ID').format(row.bank.jumlah) %></td>
+                      <td class="text-center"><span class="badge bg-<%= row.bank.tipe === 'CR' ? 'success' : 'danger' %>-subtle text-<%= row.bank.tipe === 'CR' ? 'success' : 'danger' %>"><%= row.bank.tipe %></span></td>
+                      <td><%= row.db.tanggal %></td>
+                      <td><%= row.db.kode_reseller %></td>
+                      <td class="small"><%= row.db.keterangan %></td>
+                      <td class="text-end fw-bold"><%= new Intl.NumberFormat('id-ID').format(row.db.jumlah) %></td>
+                    </tr>
+                  <% } else if (row.source === 'bank_only') { %> <tr class="table-warning-subtle" data-source="bank_only">
+                      <td><%= row.bank.tanggal %></td>
+                      <td class="small"><%= row.bank.keterangan %></td>
+                      <td class="text-end"><%= new Intl.NumberFormat('id-ID').format(row.bank.jumlah) %></td>
+                      <td class="text-center"><span class="badge bg-<%= row.bank.tipe === 'CR' ? 'success' : 'danger' %>-subtle text-<%= row.bank.tipe === 'CR' ? 'success' : 'danger' %>"><%= row.bank.tipe %></span></td>
+                      <td colspan="4" class="text-center bg-light-subtle text-muted fst-italic small">Tidak ada pasangan</td>
+                    </tr>
+                  <% } else { // db_only %> <tr class="table-info-subtle" data-source="db_only">
+                      <td colspan="4" class="text-center bg-light-subtle text-muted fst-italic small">Tidak ada pasangan</td>
+                      <td><%= row.db.tanggal %></td>
+                      <td><%= row.db.kode_reseller %></td>
+                      <td class="small"><%= row.db.keterangan %></td>
+                      <td class="text-end"><%= new Intl.NumberFormat('id-ID').format(row.db.jumlah) %></td>
+                      <% } %>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <nav aria-label="Pagination" class="modern-pagination mt-3" id="clientPagination"></nav>
+        <% } %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script nonce="<%= cspNonce %>">
+document.addEventListener('DOMContentLoaded', function() {
+    const rowsPerPage = 100;
+    const tableBody = document.getElementById('resultsBody');
+    if (!tableBody) return;
+
+    const allRows = Array.from(tableBody.querySelectorAll('tr'));
+    const paginationContainer = document.getElementById('clientPagination');
+    let currentPage = 1;
+    let currentFilteredRows = [...allRows];
+
+    // Filter elements
+    const filterBankKet = document.getElementById('filterBankKet');
+    const filterBankJml = document.getElementById('filterBankJml');
+    const filterBankTipe = document.getElementById('filterBankTipe');
+    const resetTableFilter = document.getElementById('resetTableFilter');
+    const filterInputs = [filterBankKet, filterBankJml, filterBankTipe];
+
+    function applyFilters() {
+        const ketText = filterBankKet.value.toLowerCase();
+        const jmlText = filterBankJml.value.toLowerCase().replace(/[^0-9]/g, '');
+        const tipeText = filterBankTipe.value.toLowerCase();
+
+        currentFilteredRows = allRows.filter(row => {
+            const source = row.dataset.source;
+
+            // Selalu tampilkan baris yang hanya dari DB jika ada filter bank aktif
+            if (source === 'db_only') {
+                return true;
+            }
+
+            // Untuk baris 'matched' atau 'bank_only', lakukan filter
+            const ketCell = row.cells[1].textContent.toLowerCase();
+            const jmlCell = row.cells[2].textContent.toLowerCase().replace(/[^0-9]/g, '');
+            const tipeCell = row.cells[3].textContent.toLowerCase();
+
+            return ketCell.includes(ketText) &&
+                   jmlCell.includes(jmlText) &&
+                   tipeCell.includes(tipeText);
+        });
+
+        showPage(1); // Reset ke halaman 1 setelah filter
+    }
+
+    function showPage(page) {
+        currentPage = page;
+        tableBody.innerHTML = ''; // Kosongkan tabel
+
+        const start = (currentPage - 1) * rowsPerPage;
+        const end = start + rowsPerPage;
+        const pageRows = currentFilteredRows.slice(start, end);
+        
+        pageRows.forEach(row => tableBody.appendChild(row));
+        
+        renderPagination();
+    }
+
+    function renderPagination() {
+        const totalPages = Math.ceil(currentFilteredRows.length / rowsPerPage);
+        if (totalPages <= 1) {
+            paginationContainer.innerHTML = '';
+            return;
+        }
+
+        const html = `
+            <ul class="pagination justify-content-center mb-0">
+                <li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <button class="page-link" data-page="${currentPage - 1}">Prev</button>
+                </li>
+                <li class="page-item disabled"><span class="page-link">Page ${currentPage} of ${totalPages}</span></li>
+                <li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <button class="page-link" data-page="${currentPage + 1}">Next</button>
+                </li>
+            </ul>
+        `;
+        paginationContainer.innerHTML = html;
+
+        paginationContainer.querySelectorAll('button.page-link').forEach(button => {
+            button.addEventListener('click', function(e) {
+                e.preventDefault();
+                const page = parseInt(this.getAttribute('data-page'), 10);
+                if (!isNaN(page)) {
+                    changePage(page);
+                }
+            });
+        });
+    }
+
+    function changePage(page) {
+        const totalPages = Math.ceil(currentFilteredRows.length / rowsPerPage);
+        if (page < 1 || page > totalPages) return;
+        showPage(page);
+    }
+
+    // --- TABLE SORTING ---
+    const dir = {};
+    document.querySelectorAll(".sortable-table th[data-sortable]").forEach(header => {
+        const indicator = header.querySelector(".sort-ind");
+        if (!indicator) return;
+        header.style.cursor = "pointer";
+        const idx = Array.from(header.parentNode.children).indexOf(header);
+
+        header.addEventListener("click", () => {
+            const isNumeric = /jumlah/i.test(header.textContent);
+            dir[idx] = !dir[idx];
+            document.querySelectorAll(".sortable-table .sort-ind").forEach(i => i.textContent = "");
+            indicator.textContent = dir[idx] ? "▲" : "▼";
+
+            currentFilteredRows.sort((a, b) => {
+                let x = a.children[idx] ? a.children[idx].innerText.trim() : '';
+                let y = b.children[idx] ? b.children[idx].innerText.trim() : '';
+
+                if (isNumeric) {
+                    x = parseFloat(x.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(/,/g, ".")) || 0;
+                    y = parseFloat(y.replace(/[^\d,.-]/g, "").replace(/\./g, "").replace(/,/g, ".")) || 0;
+                }
+                
+                if (x < y) return dir[idx] ? -1 : 1;
+                if (x > y) return dir[idx] ? 1 : -1;
+                return 0;
+            });
+
+            showPage(currentPage);
+        });
+    });
+
+    // --- EXPORT EXCEL ---
+    const btnExport = document.getElementById('btnExportExcel');
+    if (btnExport) {
+        btnExport.addEventListener('click', function() {
+            const wb = XLSX.utils.book_new();
+            const data = [];
+
+            // Headers (Prefix Bank/DB based on index)
+            const headers = [];
+            document.querySelectorAll('#resultsTable thead tr:nth-child(2) th').forEach((th, i) => {
+                const text = th.innerText.replace(/[▲▼]/g, '').trim();
+                headers.push(i < 4 ? `Bank - ${text}` : `DB - ${text}`);
+            });
+            data.push(headers);
+
+            // Data Rows (from currentFilteredRows to respect filters)
+            currentFilteredRows.forEach(tr => {
+                const row = [];
+                tr.querySelectorAll('td').forEach(td => {
+                    const text = td.innerText.trim();
+                    const colspan = parseInt(td.getAttribute('colspan') || 1);
+                    row.push(text);
+                    for (let k = 1; k < colspan; k++) row.push(""); // Handle colspan alignment
+                });
+                data.push(row);
+            });
+
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            
+            // Auto-width columns
+            const wscols = headers.map(h => ({wch: h.length + 10}));
+            ws['!cols'] = wscols;
+
+            XLSX.utils.book_append_sheet(wb, ws, "Hasil Gabungan");
+            XLSX.writeFile(wb, `Hasil_Pencocokan_${new Date().toISOString().slice(0,10)}.xlsx`);
+        });
+    }
+
+    // --- INITIALIZE ---
+    filterBankKet.addEventListener('keyup', applyFilters);
+    filterBankJml.addEventListener('keyup', applyFilters);
+    filterBankTipe.addEventListener('change', applyFilters);
+
+    resetTableFilter.addEventListener('click', () => {
+        filterInputs.forEach(input => input.value = '');
+        applyFilters();
+    });
+
+    if (allRows.length > 0) showPage(1);
+});
+</script>

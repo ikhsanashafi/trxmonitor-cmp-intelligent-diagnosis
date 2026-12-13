@@ -1,0 +1,314 @@
+<!-- d:\Kerja\trx-monitor\views\supplier_report\index.ejs -->
+<% layout('layout') -%>
+
+  <div class="modern-card p-3 p-md-4 mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+      <div>
+        <h4 class="fw-bold m-0"><i class="bi bi-journal-text me-2"></i> Laporan Pemakaian Modul</h4>
+        <p class="text-muted small m-0 mt-1">Laporan transaksi dan saldo supplier per modul.</p>
+      </div>
+
+      <div class="d-flex gap-2 align-items-center flex-wrap">
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal"
+          data-bs-target="#manageSuppliersModal">
+          <i class="bi bi-gear me-1"></i> Kelola Supplier
+        </button>
+        <form action="/laporan-modul" method="GET" class="d-flex align-items-center gap-2 bg-light p-1 rounded border">
+          <input type="date" name="date" class="form-control form-control-sm border-0 bg-transparent"
+            value="<%= date %>" style="width: auto;">
+          <button type="submit" class="btn btn-primary btn-sm px-3"><i class="bi bi-funnel"></i></button>
+        </form>
+        <form action="/laporan-modul/export" method="GET" class="d-inline">
+          <input type="hidden" name="date" value="<%= date %>">
+          <button type="submit" class="btn btn-success btn-sm text-white fw-semibold"><i
+              class="bi bi-file-earmark-excel me-1"></i> Export</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table modern-table table-bordered table-hover align-middle">
+        <thead class="table-light">
+          <tr class="text-center align-middle">
+            <th class="py-3">Supplier</th>
+            <th class="py-3" style="min-width: 250px;">Modul</th>
+            <th class="py-3">Trx Sukses</th>
+            <th class="py-3">Trx Gagal</th>
+            <th class="py-3">Saldo Awal<br><small class="fw-normal text-muted">(00:00)</small></th>
+            <th class="py-3">Penambahan</th>
+            <th class="py-3">Keterangan</th>
+            <th class="py-3">Total Saldo</th>
+            <th class="py-3">Pemakaian<br><small class="fw-normal text-muted">(Sukses)</small></th>
+            <th class="py-3">Pemakaian<br><small class="fw-normal text-muted">(Pending)</small></th>
+            <th class="py-3">Stok Akhir<br><small class="fw-normal text-muted">(Calc)</small></th>
+            <th class="py-3">Saldo Real</th>
+            <th class="py-3">Selisih</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (reportData.length===0) { %>
+            <tr>
+              <td colspan="13" class="text-center py-4 text-muted fst-italic">Belum ada data supplier atau modul yang
+                dikonfigurasi.</td>
+            </tr>
+            <% } %>
+
+              <% reportData.forEach((row)=> { %>
+                <tr>
+                  <td class="fw-semibold">
+                    <%= row.supplier_name %>
+                  </td>
+                  <td class="p-2">
+                    <% row.modules.forEach(m=> { %>
+                      <div class="bg-light-subtle rounded p-2 mb-2 border">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                          <span class="badge bg-secondary">
+                            <%= m.code %>
+                          </span>
+                          <% if(m.label && m.label !==m.code) { %>
+                            <small class="text-muted ms-1 text-truncate" style="max-width: 150px;"
+                              title="<%= m.label %>">
+                              <%= m.label %>
+                            </small>
+                            <% } %>
+                        </div>
+                        <div class="d-flex justify-content-between text-muted small">
+                          <span title="Pemakaian Sukses" class="fw-semibold text-dark">
+                            <%= formatRupiah(m.pemakaian) %>
+                          </span>
+                          <span title="Trx Sukses / Gagal">
+                            <span class="text-success fw-bold">
+                              <%= m.trx_sukses %>
+                            </span> /
+                            <span class="text-danger fw-bold">
+                              <%= m.trx_gagal %>
+                            </span>
+                          </span>
+                        </div>
+                      </div>
+                      <% }) %>
+                  </td>
+                  <td class="text-center">
+                    <%= row.trx_sukses %>
+                  </td>
+                  <td class="text-center text-danger">
+                    <%= row.trx_gagal %>
+                  </td>
+                  <td class="text-end">
+                    <%= formatRupiah(row.saldo_awal) %>
+                  </td>
+                  <td class="text-end">
+                    <a href="#" data-bs-toggle="modal" data-bs-target="#editDepositModal"
+                      data-supplier-id="<%= row.supplier_id %>" data-supplier-name="<%= row.supplier_name %>"
+                      data-amount="<%= row.penambahan %>" data-description="<%= row.keterangan %>"
+                      class="badge bg-success-subtle text-success text-decoration-none border border-success-subtle py-2 px-3">
+                      <%= formatRupiah(row.penambahan) %> <i class="bi bi-pencil-square ms-1"></i>
+                    </a>
+                  </td>
+                  <td class="small text-muted text-break" style="max-width: 200px;">
+                    <%= row.keterangan || '-' %>
+                  </td>
+                  <td class="text-end fw-bold">
+                    <%= formatRupiah(row.total_saldo) %>
+                  </td>
+                  <td class="text-end text-danger">
+                    <%= formatRupiah(row.pemakaian_sukses) %>
+                  </td>
+                  <td class="text-end text-warning">
+                    <%= formatRupiah(row.pemakaian_pending) %>
+                  </td>
+                  <td class="text-end">
+                    <%= formatRupiah(row.stok_akhir) %>
+                  </td>
+                  <td class="text-end fw-bold text-primary">
+                    <%= formatRupiah(row.saldo_real) %>
+                  </td>
+                  <td class="text-end">
+                    <% if (row.selisih < 0) { %>
+                      <span class="badge bg-danger-subtle text-danger">
+                        <%= formatRupiah(row.selisih) %>
+                      </span>
+                      <% } else if (row.selisih> 0) { %>
+                        <span class="badge bg-primary-subtle text-primary">
+                          <%= formatRupiah(row.selisih) %>
+                        </span>
+                        <% } else { %>
+                          <span class="text-success"><i class="bi bi-check-circle-fill"></i> Pas</span>
+                          <% } %>
+                  </td>
+                </tr>
+                <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-light border mt-3 d-flex align-items-start gap-3">
+      <i class="bi bi-info-circle-fill text-info fs-5 mt-1"></i>
+      <div>
+        <strong>Catatan:</strong><br>
+        <ul class="mb-0 ps-3 small text-muted">
+          <li>Saldo Awal diambil dari kolom <code>saldo_supplier</code> pada transaksi terakhir sebelum tanggal ini.
+          </li>
+          <li>Kolom <strong>Penambahan</strong> diinput secara manual.</li>
+          <li>Selisih <strong>Minus (-)</strong> menandakan Saldo Real lebih kecil dari perhitungan (potensi kerugian).
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Manage Suppliers -->
+  <div class="modal fade" id="manageSuppliersModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Kelola Supplier & Modul</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+
+          <!-- Add New Supplier -->
+          <form action="/laporan-modul/supplier" method="POST" class="row g-3 mb-4 border-bottom pb-3">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="col-auto">
+              <input type="text" class="form-control" name="name" placeholder="Nama Supplier Baru" required>
+            </div>
+            <div class="col-auto">
+              <button type="submit" class="btn btn-success mb-3">Tambah Supplier</button>
+            </div>
+          </form>
+
+          <!-- List Suppliers -->
+          <div class="accordion" id="accordionSuppliers">
+            <% suppliers.forEach((s, i)=> { %>
+              <div class="accordion-item">
+                <h2 class="accordion-header" id="heading<%= s.id %>">
+                  <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#collapse<%= s.id %>">
+                    <%= s.name %>
+                  </button>
+                </h2>
+                <div id="collapse<%= s.id %>" class="accordion-collapse collapse" data-bs-parent="#accordionSuppliers">
+                  <div class="accordion-body">
+
+                    <!-- Edit Supplier Name -->
+                    <form action="/laporan-modul/supplier/update" method="POST"
+                      class="row g-2 align-items-center mb-3 border-bottom pb-3">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="id" value="<%= s.id %>">
+                      <div class="col-auto">
+                        <input type="text" class="form-control form-control-sm" name="name" value="<%= s.name %>"
+                          placeholder="Nama Supplier" required>
+                      </div>
+                      <div class="col-auto">
+                        <button type="submit" class="btn btn-sm btn-warning">Ubah Nama</button>
+                      </div>
+                    </form>
+
+                    <!-- List Modules for this Supplier -->
+                    <ul class="list-group mb-3">
+                      <% s.modules.forEach(m=> { %>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                          <%= m.module_code %>
+                            <form action="/laporan-modul/supplier/modul/delete" method="POST" class="d-inline">
+                              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                              <input type="hidden" name="id" value="<%= m.id %>">
+                              <button type="submit" class="btn btn-sm btn-danger"
+                                onclick="return confirm('Hapus modul ini?')">Hapus</button>
+                            </form>
+                        </li>
+                        <% }) %>
+                    </ul>
+
+                    <!-- Add Module to Supplier -->
+                    <form action="/laporan-modul/supplier/modul" method="POST" class="row g-2 align-items-center">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="supplier_id" value="<%= s.id %>">
+                      <div class="col-auto">
+                        <label class="visually-hidden">Kode Modul</label>
+                        <textarea class="form-control form-control-sm" name="module_code"
+                          placeholder="Kode Modul (pisahkan spasi/koma/enter)" rows="1" required></textarea>
+                      </div>
+                      <div class="col-auto">
+                        <button type="submit" class="btn btn-sm btn-primary">Tambah Modul</button>
+                      </div>
+                    </form>
+
+                    <div class="mt-3 text-end">
+                      <form action="/laporan-modul/supplier/delete" method="POST" class="d-inline">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="id" value="<%= s.id %>">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                          onclick="return confirm('Hapus Supplier <%= s.name %> beserta semua modulnya?')">Hapus
+                          Supplier</button>
+                      </form>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+              <% }) %>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Edit Deposit -->
+  <div class="modal fade" id="editDepositModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form action="/laporan-modul/deposit" method="POST">
+          <div class="modal-header">
+            <h5 class="modal-title">Input Penambahan Saldo</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <input type="hidden" name="date" value="<%= date %>">
+            <input type="hidden" name="supplier_id" id="depositSupplierId">
+
+            <div class="mb-3">
+              <label class="form-label">Supplier</label>
+              <input type="text" class="form-control" id="depositSupplierName" readonly>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Jumlah Penambahan (Rp)</label>
+              <input type="number" class="form-control" name="amount" id="depositAmount" step="any" required>
+              <div class="form-text">Masukkan total deposit/penambahan saldo untuk tanggal ini.</div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Keterangan (Opsional)</label>
+              <textarea class="form-control" name="description" id="depositDescription" rows="2"
+                placeholder="Contoh: Selisih karena pending manual..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script nonce="<%= cspNonce %>">
+    document.addEventListener('DOMContentLoaded', function () {
+      var editDepositModal = document.getElementById('editDepositModal');
+      if (editDepositModal) {
+        editDepositModal.addEventListener('show.bs.modal', function (event) {
+          var button = event.relatedTarget;
+          var supplierId = button.getAttribute('data-supplier-id');
+          var supplierName = button.getAttribute('data-supplier-name');
+          var amount = button.getAttribute('data-amount');
+          var description = button.getAttribute('data-description');
+
+          document.getElementById('depositSupplierId').value = supplierId;
+          document.getElementById('depositSupplierName').value = supplierName;
+          document.getElementById('depositAmount').value = amount;
+          document.getElementById('depositDescription').value = description || '';
+        });
+      }
+    });
+  </script>
